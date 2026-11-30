@@ -30,8 +30,8 @@
       title="尚未開通創作者模式"
       description="開通後即可在這裡查看接到的委託。"
     >
-      <!-- 開通頁 /me/activate 還沒做，先不接 -->
-      <template #action><Button>前往開通</Button></template>
+      <!-- 【點「前往開通」】換到開通清單頁 /me/activate -->
+      <template #action><Button @click="router.push('/me/activate')">前往開通</Button></template>
     </EmptyState>
 
     <!-- ② 這個頁籤沒有案件：沿用未開通的版型（features.md 3.7） -->

@@ -352,3 +352,19 @@ export async function fetchCreatorOnboarding(): Promise<CreatorOnboarding | null
     has_commission_item: hasCommissionItem,
   }
 }
+
+// 【開通頁按「確認開通」時呼叫】模擬 POST /me/creator-onboarding/confirm（api.md 2.3）
+// 後端重新檢查三步驟（前端反灰只是提示）：全部完成才把 store_approved 設為 true 並回 true；沒完成回 false（真後端是 409），不改資料
+export async function confirmCreatorOnboarding(): Promise<boolean> {
+  const user = useAuthStore().currentUser
+  // 重用 fetchCreatorOnboarding 的三個條件，規則只寫一處
+  const status = await fetchCreatorOnboarding()
+  if (status === null) return false // 沒登入
+  if (!status.phone_verified || !status.settings_done || !status.has_commission_item) return false
+
+  // find 回傳的是陣列裡那一筆物件本身，直接改欄位，假資料就真的改到了
+  const profile = MOCK_CREATOR_PROFILES.find((row) => row.user_id === user?.id)
+  if (!profile) return false // 上面檢查過 settings_done 一定找得到，這行是給 TS 看的
+  profile.store_approved = true
+  return true
+}

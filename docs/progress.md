@@ -12,7 +12,7 @@
 
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入已接假資料，註冊送出還沒做。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
-開通創作者模式：`/me/activate` 第 1、2 輪完成（2026/11/27）；接案設定頁改成沒開通也能填（2026/11/29，第 3 輪的前置），見下方「開通創作者模式」；下一步是**第 3 輪：三顆步驟按鈕**。
+開通創作者模式：第 1～5 輪程式完成（2026/11/30），含手機驗證頁；剩**瀏覽器確認**，見下方「開通創作者模式」。
 下一步：路由守衛（沒登入進 `/me/*` 導回登入頁）；作品展示燈箱、委託商店燈箱（見下方「預定」）；首頁作品牆還欠**瀏覽器確認**篩選與混排、Amilu 燈過濾。
 
 - 分支：在 `timmi` 上開發，最新 commit 見 `git log`。
@@ -166,11 +166,15 @@
 
 - ✅ 第 1 輪 頁面骨架：`profile/pages/ActivationPage.vue`＋路由 `me/activate`；麵包屑、`InfoBox`、`ActivationSteps`、底部「還有 N 個步驟未完成」＋「確認開通」（`remainingCount` 算，未完成就反灰）；版心同接案設定頁
 - ✅ 第 2 輪 接 API：`CreatorOnboarding`＋`fetchCreatorOnboarding()`（假 `GET /me/creator-onboarding`，回應形狀定進 api.md 2.3）；Step1 讀 `phone_verified`、Step2 看有沒有 `CREATOR_PROFILE`、Step3 看有沒有自己的可委託項目；手機號碼遮成 `0912-***-678`；⬜ 瀏覽器確認（切 im_temp_id／painter_01／a_very_long… 三個身份）
-- ⬜ 第 3 輪 三顆步驟按鈕（`@action` 依 key）：Step3 開 `CommissionItemLightbox`，存好重抓；Step1 去手機驗證頁（還沒做）；Step2 去接案設定（存好回清單：按鈕帶 `?from=activate`，還沒做）
-  - ✅ 前置（2026/11/29）：接案設定頁沒開通也能填（spec 3.5 改寫＋changelog）：拿掉 EmptyState、「接案狀態」卡片（開通狀態＋燈）限已開通；`isDirty` 沒設定時回 true；燈舊值預設「開放」；`updateCreatorSettings` 第一次填就新建一筆 push 進 `MOCK_CREATOR_PROFILES`；⬜ 瀏覽器確認（第 1～3、5 項：空白表單、紅字、儲存、已開通者不變）
-  - ℹ️ Step2 打勾現在測不到：app 裡還沒有連結進 `/me/activate`，網址列輸入會整頁重載、push 的資料消失。等第 3 輪 Step2 按鈕做好，走「開通頁 → 接案設定 → 存好回開通頁」再測
-- ⬜ 第 4 輪 確認開通：假 `POST /me/creator-onboarding/confirm`，`store_approved` 設 true → 換到 `/me/activate/done`
-- ⬜ 第 5 輪 開通成功頁 `/me/activate/done`（按鈕：前往接案設定、前往個人專頁）；接上各處「前往開通」（約稿管理空狀態、接案設定 EmptyState、header 上傳未開通）
+- ✅ 第 3 輪 三顆步驟按鈕（2026/11/30）：`handleStepAction` 依 key 分流；Step3 開 `CommissionItemLightbox`，存好重抓（`loadOnboarding` 抽出來給 onMounted 和燈箱共用）；Step2 帶 `?from=activate` 去接案設定，存好 push 回來；Step1 去 `/verify-phone?from=activate`
+  - ✅ 前置（2026/11/29）：接案設定頁沒開通也能填
+  - ✅ 入口：個人選單「開通創作者模式」、約稿管理空狀態「前往開通」
+  - ✅ 手機驗證頁 `account/pages/VerifyPhonePage.vue`（照 Figma 套 Default，`accountDefaultRoutes`）：`sendPhoneCode`／`confirmPhoneCode`（模擬碼存在 api.ts 最外層變數）、倒數 60 秒、成功 `updateCurrentUser` 寫回號碼與 `phone_verified`；spec 1.2、api.md 2.1、structure.md 3.5 已改
+- ✅ 第 4 輪 確認開通（2026/11/30）：`confirmCreatorOnboarding()` 重用 `fetchCreatorOnboarding` 重新檢查三步驟，通過才把 `store_approved` 設 true；api.md 2.3 定出回應（200／409）
+- ✅ 第 5 輪（2026/11/30）：`useAuthStore` 加 `isCreator`（loginAs 時讀）＋`markCreator()`（structure.md 2.2 例外）；開通成功頁 `ActivationDonePage.vue`（`/me/activate/done`，沒開通導回開通頁）；header 上傳「委託項目」未開通導去開通；已開通藏起選單開通按鈕、進 `/me/activate` 導到接案設定
+  - ⬜ 瀏覽器確認：用 `a_very_long_account_id_for_test` 從選單走完三步驟 → 確認開通 → 成功頁兩顆按鈕；`im_temp_id` 選單沒有開通按鈕、上傳委託項目開燈箱
+  - ℹ️ 開通成功頁勾勾顏色用 `--color-icon-secondary`（Figma 是更淺的灰，沒有對應 token）；重新整理後 isCreator 回到假資料原值，等後端
+  - ℹ️ 接案設定頁的「前往開通」已不存在（11/29 改成沒開通也能填），不用接
 - 待改 spec：structure.md 3.5 寫這頁有「左側選單」，Figma 與接案設定頁都沒有，先照 Figma
 
 ## 預定

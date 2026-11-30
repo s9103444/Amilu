@@ -136,6 +136,7 @@ import type { LightStatus, DepositPercent } from '@/features/profile/types'
 import OptionButton from '@/shared/components/OptionButton.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import SavedToast from '@/shared/components/SavedToast.vue'
+import { useRoute, useRouter } from 'vue-router'
 /*
 頁面：接案設定（/me/settings，Figma 1053:14412，features.md 3.5）
 */
@@ -154,6 +155,8 @@ const revisionCount = ref('') // 輸入框的值一律是字串，第 3 輪送�
 const errors = reactive({ bankCode: '', accountNo: '', accountName: '', revisionCount: '' })
 const showSaved = ref(false) // 「已儲存變更」提示要不要顯示
 let savedTimer: ReturnType<typeof setTimeout> | undefined // 提示的計時器，連按儲存時要先取消上一個
+const route = useRoute()
+const router = useRouter()
 
 // 【流程②：拿到設定後、按「取消變更」時觸發】草稿還原成後端的值
 function resetDrafts() {
@@ -217,6 +220,12 @@ async function handleSave() {
   // ④ 寫回：saved 沒有燈，用 light 補上；再把草稿換成存好的值，isDirty 變回 false，儲存鈕變灰
   settings.value = { ...saved, light_status: light }
   resetDrafts()
+
+  // ⑤ 從開通頁來的（網址帶 ?from=activate）：存好直接回開通頁，提示不用顯示（頁面馬上離開，看不到）
+  if (route.query.from === 'activate') {
+    router.push('/me/activate')
+    return
+  }
 
   // 顯示提示 2 秒：先取消上一次的計時器，連按兩次時第二次才會完整顯示 2 秒
 

@@ -46,6 +46,13 @@
 | `POST /phone-verifications/confirm`  | 確認驗證碼                                                           | [1.2](features.md#12-手機驗證)                     | `USER`                    |
 | `GET /me`                            | 取得目前使用者（含 `CREATOR_PROFILE.store_approved` 判斷是否創作者） | [1.3 身份](features.md#13-身份)                    | `USER`、`CREATOR_PROFILE` |
 
+手機驗證的請求與回應（2026/11/30 定）：
+
+| API | 送出 | 回應 |
+| --- | --- | --- |
+| `POST /phone-verifications` | `{ phone_number }` | `{ demo_code }`：demo 不寄簡訊，直接回傳驗證碼給畫面顯示；同一號碼 60 秒內重送回 429 |
+| `POST /phone-verifications/confirm` | `{ phone_number, code }` | 成功：`{ phone_verified: true, masked_phone }`，並把號碼寫進 `USER.phone_number`；驗證碼錯誤：400 |
+
 ### 2.2 模組二｜探索與瀏覽
 
 | 方法與路徑                                    | 用途                                                                       | 對應畫面                                                                                 | 對應資料表                                 |
@@ -104,6 +111,13 @@
 | `masked_phone` | `USER.phone_number` | 後端遮好才回傳（前 4 碼＋後 3 碼，例如 `0912-***-678`），完整號碼不送到前端；沒手機是 null |
 | `settings_done` | `CREATOR_PROFILE` | Step2；有這個人的 `CREATOR_PROFILE` 就算完成 |
 | `has_commission_item` | `COMMISSION_ITEM` | Step3；至少 1 筆 `creator_id` 是他的可委託項目 |
+
+`POST /me/creator-onboarding/confirm`（2026/11/30 定）：不用送 body。後端重新檢查三步驟（同 `GET /me/creator-onboarding` 的三個條件），前端反灰只是提示，不能當成檢查。
+
+| 情況 | 回應 |
+| --- | --- |
+| 三步都完成 | 200 `{ store_approved: true }`；`CREATOR_PROFILE.store_approved` 設為 true，`light_status` 維持「開放」（[3.6](features.md#36-amilu-燈) 開通時預設開放） |
+| 有步驟沒完成 | 409，不改任何資料 |
 
 ### 2.4 模組四｜委託流程與協作
 

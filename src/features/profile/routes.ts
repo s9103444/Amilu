@@ -14,4 +14,9 @@ export const profileRoutes = [
     name: 'creator-activate',
     component: () => import('@/features/profile/pages/ActivationPage.vue'),
   },
+  {
+    path: 'me/activate/done',
+    name: 'creator-activate-done',
+    component: () => import('@/features/profile/pages/ActivationDonePage.vue'),
+  },
 ]

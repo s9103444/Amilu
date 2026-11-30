@@ -71,7 +71,7 @@ features/order/
 
 | 規則 | 為什麼 |
 | --- | --- |
-| **依賴方向單向**：`features → shared`（`router/`、`main.ts` 這類啟動檔可以引用 `features`）。`features` 之間不互相 import。**例外**：其他功能可以 import `features/account/store.ts` 的 `useAuthStore`，只讀登入者（`currentUser`、`isLoggedIn`），登入／登出仍只由 account 呼叫（2026/11/16）。能寫的只有兩個入口：`updateCurrentUser()`，個人資料存好後把後端回傳的欄位寫回登入者（2026/11/17）；`logOut()`，只限刪除帳號成功後登出（2026/11/18）。**例外二**：上傳燈箱（`features/profile/components/` 的一般作品燈箱、委託項目燈箱）可以被 `features/explore/`（個人專頁的「上傳作品」與卡片「⋯ → 編輯」）和 `layouts/`（header 的上傳選單）import，只能打開燈箱、接它送出的事件，不直接呼叫 profile 的 api（2026/11/24）。 | 避免 A 依賴 B、B 又依賴 A 的纏繞。真要共用就升到 `shared/`。登入狀態全站都要讀，又屬於帳號模組，所以開唯讀例外，不搬到 `shared/`。個人資料改完要讓 header 等處馬上更新、帳號刪除後不能維持登入，所以多開這兩個入口，寫法仍由 store 決定。上傳燈箱的欄位、送出都屬於 profile（模組三），但入口散在個人專頁和 header；升到 `shared/` 會讓 shared 帶業務邏輯，所以留在 profile、開放其他地方打開。 |
+| **依賴方向單向**：`features → shared`（`router/`、`main.ts` 這類啟動檔可以引用 `features`）。`features` 之間不互相 import。**例外**：其他功能可以 import `features/account/store.ts` 的 `useAuthStore`，只讀登入者（`currentUser`、`isLoggedIn`、`isCreator`），登入／登出仍只由 account 呼叫（2026/11/16）。能寫的只有兩個入口：`updateCurrentUser()`，個人資料存好後把後端回傳的欄位寫回登入者（2026/11/17）；`logOut()`，只限刪除帳號成功後登出（2026/11/18）。`markCreator()`，只限開通創作者商店成功後，把 `isCreator` 設為 true（2026/11/30；`isCreator` 對應 `GET /me` 的 `store_approved`，登入時讀取）。**例外二**：上傳燈箱（`features/profile/components/` 的一般作品燈箱、委託項目燈箱）可以被 `features/explore/`（個人專頁的「上傳作品」與卡片「⋯ → 編輯」）和 `layouts/`（header 的上傳選單）import，只能打開燈箱、接它送出的事件，不直接呼叫 profile 的 api（2026/11/24）。 | 避免 A 依賴 B、B 又依賴 A 的纏繞。真要共用就升到 `shared/`。登入狀態全站都要讀，又屬於帳號模組，所以開唯讀例外，不搬到 `shared/`。個人資料改完要讓 header 等處馬上更新、帳號刪除後不能維持登入，所以多開這兩個入口，寫法仍由 store 決定。header 要依開通狀態決定上傳「委託項目」導去哪、要不要顯示開通按鈕，所以開通狀態跟著登入者放在 store。上傳燈箱的欄位、送出都屬於 profile（模組三），但入口散在個人專頁和 header；升到 `shared/` 會讓 shared 帶業務邏輯，所以留在 profile、開放其他地方打開。 |
 | **開發用頁面放 `dev/`**：檔名照頁面規則（`ComponentPlaygroundPage.vue`），路由寫在 `router/index.ts`，只在 `import.meta.env.DEV` 時登記，網址以 `/dev/` 開頭。`dev/` 可以 import `shared/`、`layouts/`、`features/`，任何正式程式都不能 import `dev/`。 | 元件測試頁不屬於任何功能；只在開發模式登記，正式網站就不會多出這些頁面。要展示 `features/` 內的元件（如 `OrderStatusTag`）所以允許引用；`dev/` 沒人引用，依賴方向不變。 |
 | **頁面薄、邏輯下沉**：`pages/*.vue` 只組裝，邏輯進 `composables/`。 | 頁面一長就難讀；邏輯在 `.ts` 裡才好測試。 |
 | **訂單狀態判斷寫成純函式**，放 `features/order/`。 | 狀態機規則多（見 [order-lifecycle.md](order-lifecycle.md)），純函式可以單獨測，不需要開瀏覽器。 |
@@ -133,7 +133,7 @@ page ─▶ composable／store ─▶ api.ts ─▶ shared/api/client.ts ─▶ 
 | **同一筆訂單共用一個網址** `/orders/:orderId`，頁面依 `ORDER.status` 切換（待報價、報價、討論牆、結案）。離開案件畫面的頁面（付款、取消通知、契約）才另開網址。 | 狀態是同一筆資料在不同時間的樣子，拆網址反而要處理「網址和狀態對不上」。 |
 | **個人中心每項各有網址**，共用左側選單外框，只換右邊內容（巢狀路由）。 | 看起來和「不換頁」一樣，但重新整理、上一頁都會停在原本那項。 |
 | **篩選、頁籤放網址參數**（`?q=`、`?tab=`），不另開網址。 | 同一頁的不同顯示方式；放參數才能重新整理後保留。 |
-| **外框分兩種**：一般頁面套 `DefaultLayout`（header＋footer）；帳號頁（登入、註冊、補填資料、手機驗證）只有左上角 Logo，不套 header、footer。 | 帳號流程要專心填完，不放其他入口。 |
+| **外框分兩種**：一般頁面套 `DefaultLayout`（header＋footer）；帳號頁（登入、註冊、補填資料）只有左上角 Logo；手機驗證例外套 Default（照 Figma，2026/11/30），不套 header、footer。 | 帳號流程要專心填完，不放其他入口。 |
 
 🔒＝要登入。
 
@@ -142,7 +142,7 @@ page ─▶ composable／store ─▶ api.ts ─▶ shared/api/client.ts ─▶ 
 | 帳號 | `/login` | 登入 | 只有 Logo | 1.1 |
 | 帳號 | `/register` | 註冊 | 只有 Logo | 1.1 |
 | 帳號 | `/register/google` | Google 補填資料 | 只有 Logo | 1.1 |
-| 帳號 | `/verify-phone` 🔒 | 手機驗證（兩個入口共用，完成後回原頁） | 只有 Logo | 1.2 |
+| 帳號 | `/verify-phone` 🔒 | 手機驗證（兩個入口共用，`?from=` 決定完成／返回後去哪；開通 Step1 是 `?from=activate`） | Default（照 Figma 開通 Step1 畫面，有 header 與麵包屑） | 1.2 |
 | 探索 | `/` | 首頁作品牆（搜尋、篩選放參數） | Default | 2.1–2.4 |
 | 探索 | `/users/:userId` | 創作者個人頁（`?tab=items` 切到可委託項目） | Default | 2.7 |
 | 個人中心 | `/me/profile` 🔒 | 個人資料設定 | Default（Figma 547:3017 沒畫左側選單，先照 Figma；外框待做第二個個人中心頁時決定） | 3.1 |

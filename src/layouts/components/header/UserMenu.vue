@@ -31,8 +31,8 @@
           @click="handleItemClick(item)"
         />
       </li>
-      <li class="activate">
-        <ActivateCreatorButton />
+      <li v-if="!auth.isCreator" class="activate">
+        <ActivateCreatorButton @click="goActivate" />
       </li>
       <li>
         <MenuDivider />
@@ -101,6 +101,12 @@ watch(isOpen, (open) => {
 function onPick(key: string) {
   close()
   emit('pick', key)
+}
+
+// 【點「開通創作者模式」時觸發】換到開通清單頁，並關掉選單（header 換頁不會重建，不關的話面板會蓋在新頁上）
+function goActivate() {
+  router.push('/me/activate')
+  close()
 }
 </script>
 

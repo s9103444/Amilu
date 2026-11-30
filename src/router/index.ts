@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { exploreRoutes } from '@/features/explore/routes'
-import { accountRoutes } from '@/features/account/routes'
+import { accountRoutes, accountDefaultRoutes } from '@/features/account/routes'
 import { profileRoutes } from '@/features/profile/routes'
 import { orderRoutes } from '@/features/order/routes'
 // 開發用頁面：只在 npm run dev 時登記，正式版是空清單（規則見 spec/structure.md）
@@ -14,7 +14,7 @@ const router = createRouter({
     {
       path: '/',
       component: () => import('@/layouts/DefaultLayout.vue'),
-      children: [...exploreRoutes, ...profileRoutes, ...orderRoutes],
+      children: [...exploreRoutes, ...profileRoutes, ...orderRoutes, ...accountDefaultRoutes],
     },
     {
       path: '/',

@@ -3,6 +3,12 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/11/30
+
+- 開通狀態（structure.md 2.2、features.md 3.4）：`useAuthStore` 新增唯讀 `isCreator`（登入時讀 `store_approved`）與寫入口 `markCreator()`（只限開通成功後），讓 header 能判斷。已開通的人不顯示個人選單的開通按鈕，進 `/me/activate` 導到接案設定頁。
+- API（api.md 2.3）：定出 `POST /me/creator-onboarding/confirm`：不送 body，後端重新檢查三步驟；完成回 200 並把 `store_approved` 設為 true，沒完成回 409。
+- 手機驗證（features.md 1.2、structure.md 3.5、api.md 2.1）：`/verify-phone` 改套 Default 外框（照 Figma 開通 Step1，有 header 與麵包屑），用 `?from=` 決定完成或返回後去哪。補上畫面規則：號碼預填可改、重新發送倒數 60 秒、送出驗證碼前「完成驗證」反灰、錯誤訊息。定出兩支 API 的請求與回應。
+
 ## 2026/11/28
 
 - 接案設定（features.md 3.4、3.5，acceptance CTR-11）：還沒開通的使用者也能進接案設定頁填表單，不再只顯示「前往開通」。沒開通時藏起 Amilu 燈與開通狀態；第一次儲存建立 `CREATOR_PROFILE`；從開通清單進來的存好後回清單頁。開通 Step2 改成直接前往這一頁。
