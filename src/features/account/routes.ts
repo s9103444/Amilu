@@ -18,5 +18,6 @@ export const accountDefaultRoutes: RouteRecordRaw[] = [
     path: 'verify-phone',
     name: 'verify-phone',
     component: () => import('@/features/account/pages/VerifyPhonePage.vue'),
+    meta: { requiresAuth: true },
   },
 ]

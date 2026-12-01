@@ -3,6 +3,11 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/1
+
+- 路由守衛（structure.md 3.5）：沒登入打開 🔒 頁面導到 `/login?redirect=原網址`，登入後回原頁；用 `meta.requiresAuth` 標記、`beforeEach` 統一檢查。
+- 登出（structure.md 2.2）：個人選單的「登出」也可以呼叫 `logOut()`；登出後回首頁。
+
 ## 2026/11/30
 
 - 開通狀態（structure.md 2.2、features.md 3.4）：`useAuthStore` 新增唯讀 `isCreator`（登入時讀 `store_approved`）與寫入口 `markCreator()`（只限開通成功後），讓 header 能判斷。已開通的人不顯示個人選單的開通按鈕，進 `/me/activate` 導到接案設定頁。

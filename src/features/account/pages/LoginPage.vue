@@ -42,6 +42,7 @@ import loginCover from '@/assets/account/login-cover.webp'
 import { emailError, requiredError } from '@/features/account/validation'
 import { login } from '@/features/account/api'
 import { useAuthStore } from '@/features/account/store'
+import { useRoute } from 'vue-router'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -49,6 +50,7 @@ const email = ref('')
 const password = ref('')
 // 每欄的錯誤文字，空字串＝沒錯；直接綁到 FormInput 的 :error
 const errors = reactive({ email: '', password: '' })
+const route = useRoute()
 
 // 檢查每一欄、把錯誤文字寫進 errors；全部通過回傳 true
 function validate(): boolean {
@@ -70,9 +72,15 @@ async function handleSubmit() {
     errors.password = 'Email 或密碼錯誤'
     return
   }
-  // ④ 對上了：記住登入者（header 跟著換），再回首頁
+  // ④ 對上了：記住登入者（header 跟著換），再回原本要去的頁
+  // 被守衛擋下來的才有 ?redirect=（router/index.ts 寫的）；沒有、或不是站內路徑（/ 開頭）就回首頁
   auth.loginAs(userId)
-  router.push('/')
+  const redirect = route.query.redirect
+  if (typeof redirect === 'string' && redirect.startsWith('/')) {
+    router.push(redirect)
+  } else {
+    router.push('/')
+  }
 }
 </script>
 
