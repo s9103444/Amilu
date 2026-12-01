@@ -81,7 +81,7 @@
 - ℹ️ 字級、間距、`min-width: 375px` 是彥廷刻意調整，和 Figma 不同屬正常，之後統一做視覺微調
 - ✅ 前端欄位檢查：必填、兩次密碼一致、勾同意條款（2dd7f7a）
 - ✅ 登入送出（2026/11/16）：`account/api.ts` 的 `login()` 比對 `mocks/user.ts`（email＋密碼，假資料密碼放明碼），成功 `auth.loginAs` 回首頁、失敗顯示「Email 或密碼錯誤」；測試帳號密碼都是 `demo1234`
-- ⬜ 註冊送出：呼叫註冊 API，帳號 ID 重複由後端回錯（acceptance ACC-01）
+- ✅ 註冊送出（2026/12/1）：`account/api.ts` 的 `register()`（假 `POST /auth/register`，api.md 2.1）查 ID／email 重複回 `'id_taken'`／`'email_taken'`，成功 push 進 `MOCK_USERS` 回 `null`；頁面重複時錯誤掛在該欄，成功 `auth.loginAs` 回首頁；⬜ 瀏覽器確認
 - ℹ️ 重新整理會變回未登入：登入狀態只存在 Pinia，等後端給 token 再處理
 - ⬜ `/register/google` Google 補填資料頁（features.md 1.1、ACC-03、ACC-04）
 

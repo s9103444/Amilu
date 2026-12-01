@@ -46,6 +46,12 @@
 | `POST /phone-verifications/confirm`  | 確認驗證碼                                                           | [1.2](features.md#12-手機驗證)                     | `USER`                    |
 | `GET /me`                            | 取得目前使用者（含 `CREATOR_PROFILE.store_approved` 判斷是否創作者） | [1.3 身份](features.md#13-身份)                    | `USER`、`CREATOR_PROFILE` |
 
+註冊的請求與回應（2026/12/1 定）：
+
+| API | 送出 | 回應 |
+| --- | --- | --- |
+| `POST /auth/register` | `{ id, nickname, email, password }` | 成功：201 `{ id }`；帳號 ID 已存在：409 `{ field: "id" }`；email 已存在：409 `{ field: "email" }`（兩個都重複時先回 `id`）。暱稱可重複（[acceptance ACC-01](acceptance.md)） |
+
 手機驗證的請求與回應（2026/11/30 定）：
 
 | API | 送出 | 回應 |

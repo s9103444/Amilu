@@ -60,6 +60,9 @@ import Button from '@/shared/components/Button.vue'
 import DividerWithText from '@/shared/components/DividerWithText.vue'
 import GoogleAuthButton from '@/features/account/components/GoogleAuthButton.vue'
 import { emailError, requiredError } from '@/features/account/validation'
+import { register } from '@/features/account/api'
+import { useAuthStore } from '@/features/account/store'
+import { useRouter } from 'vue-router'
 
 const email = ref('')
 const userId = ref('')
@@ -67,6 +70,8 @@ const nickname = ref('')
 const password = ref('')
 const passwordConfirm = ref('')
 const agreed = ref(false)
+const auth = useAuthStore()
+const router = useRouter()
 // 每欄的錯誤文字，空字串＝沒錯
 const errors = reactive({
   email: '',
@@ -102,12 +107,25 @@ function validate(): boolean {
 }
 
 // 【流程：按「註冊」或在輸入框按 Enter 時觸發（form 的 @submit）】
-function handleSubmit() {
+async function handleSubmit() {
   // ① 先檢查，有錯就停在這裡，畫面上會顯示錯誤文字
   if (!validate()) {
     return
   }
-  // ② TODO 通過後：呼叫註冊 API（ID 重複由後端回錯，ACC-01），成功後 auth.loginAs 並回首頁
+  // ② 問後端能不能註冊（ID、email 重複由後端檢查，ACC-01）
+  const result = await register(email.value, userId.value, nickname.value, password.value)
+  // ③ 重複：錯誤顯示在那一欄，停在註冊頁
+  if (result === 'id_taken') {
+    errors.userId = '此帳號已被註冊過'
+    return
+  }
+  if (result === 'email_taken') {
+    errors.email = '此信箱已被註冊過'
+    return
+  }
+  // ④ 成功：直接登入（header 跟著換），回首頁
+  auth.loginAs(userId.value)
+  router.push('/')
 }
 </script>
 

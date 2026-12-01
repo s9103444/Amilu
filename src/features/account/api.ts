@@ -1,7 +1,6 @@
 // account 功能的「後端呼叫」：頁面一律呼叫這裡，不直接 import mocks（structure.md 3.2）
 // 現在比對假資料，後端好了改成呼叫 POST /auth/login（api.md 草案），頁面不用動
 // 真正的比對在後端：前端送原始密碼（走 HTTPS），後端用 password_hash 裡存的鹽驗證；假資料的 password_hash 放明碼，所以這裡直接 ===
-
 import { MOCK_USERS } from '@/mocks/user'
 
 let sentPhone: string | null = null
@@ -11,6 +10,36 @@ let sentCode: string | null = null
 export async function login(email: string, password: string): Promise<string | null> {
   const user = MOCK_USERS.find((row) => email === row.email && password === row.password_hash)
   return user?.id ?? null
+}
+
+// 【流程②：RegisterPage 檢查欄位通過後呼叫】模擬 POST /auth/register（api.md 2.1）
+// ID 或 email 重複就回傳是哪一個（先查 ID），成功把新帳號加進 MOCK_USERS、回傳 null；暱稱可重複（ACC-01）
+// 一定要 push 進 MOCK_USERS：auth.loginAs 是去那裡找人，沒加進去會登不進去
+export async function register(
+  email: string,
+  id: string,
+  nickname: string,
+  password: string,
+): Promise<'id_taken' | 'email_taken' | null> {
+  const hasId = MOCK_USERS.some((row) => row.id === id)
+  const hasEmail = MOCK_USERS.some((row) => row.email === email)
+  if (hasId) return 'id_taken'
+  if (hasEmail) return 'email_taken'
+
+  MOCK_USERS.push({
+    id: id,
+    email: email,
+    nickname: nickname,
+    avatar_url: null,
+    bio: null,
+    password_hash: password,
+    phone_verified: false,
+    phone_number: null,
+    account_status: '正常',
+    lock_reason: null,
+    deleted_at: null,
+  })
+  return null
 }
 
 // 【手機驗證：按「發送驗證碼」時呼叫】模擬 POST /phone-verifications（api.md 2.1）

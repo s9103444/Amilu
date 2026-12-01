@@ -7,6 +7,7 @@
 
 - 路由守衛（structure.md 3.5）：沒登入打開 🔒 頁面導到 `/login?redirect=原網址`，登入後回原頁；用 `meta.requiresAuth` 標記、`beforeEach` 統一檢查。
 - 登出（structure.md 2.2）：個人選單的「登出」也可以呼叫 `logOut()`；登出後回首頁。
+- API（api.md 2.1）：定出 `POST /auth/register`：送 `{ id, nickname, email, password }`，成功回 201，帳號 ID 或 email 重複回 409 並標明是哪一欄。
 
 ## 2026/11/30
 
