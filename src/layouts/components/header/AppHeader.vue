@@ -32,12 +32,12 @@
     <UploadWorkLightbox
       v-if="uploadKey === 'upload-post'"
       @close="uploadKey = ''"
-      @submit="uploadKey = ''"
+      @submit="onUploaded()"
     />
     <CommissionItemLightbox
       v-if="uploadKey === 'upload-commission-item'"
       @close="uploadKey = ''"
-      @submit="uploadKey = ''"
+      @submit="onUploaded()"
     />
   </header>
 </template>
@@ -63,12 +63,14 @@ import UploadMenu from '@/layouts/components/header/UploadMenu.vue'
 import UploadWorkLightbox from '@/features/profile/components/UploadWorkLightbox.vue'
 import CommissionItemLightbox from '@/features/profile/components/CommissionItemLightbox.vue'
 import { useAuthStore } from '@/features/account/store'
+
 defineProps<{
   loggedIn: boolean
 }>()
 
 const emit = defineEmits<{
   'logo-click': [] // 點 Logo 時通知 DefaultLayout，不帶資料
+  uploaded: []
 }>()
 const router = useRouter()
 const base = import.meta.env.BASE_URL
@@ -84,6 +86,11 @@ function handlePick(key: string) {
     return
   }
   uploadKey.value = key
+}
+
+function onUploaded() {
+  uploadKey.value = ''
+  emit('uploaded')
 }
 </script>
 

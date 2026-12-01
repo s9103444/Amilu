@@ -1,7 +1,7 @@
 <template>
   <div class="default-layout">
     <!-- 登入狀態讀 account 的 store：登入、登出後 header 自動跟著換 -->
-    <AppHeader :logged-in="auth.isLoggedIn" @logo-click="refreshPage" />
+    <AppHeader :logged-in="auth.isLoggedIn" @logo-click="refreshPage" @uploaded="uploadRefresh" />
     <!-- container：左右留白＋最寬 1440 置中（main.scss），各頁不用自己寫 -->
     <main class="container">
       <!-- 【流程③】viewKey 變了 → 目前頁面整個重建（onMounted 重跑、ref 回初始值） -->
@@ -31,6 +31,9 @@ function refreshPage() {
   if (route.name === 'home') {
     viewKey.value++
   }
+}
+function uploadRefresh() {
+  viewKey.value++
 }
 </script>
 
