@@ -43,7 +43,7 @@
 /*
 元件名稱：上傳燈箱的圖片格（一般作品燈箱、委託項目燈箱共用，features.md 3.2、3.3）
 範例：
-使用前先 import：import ImageUploadGrid from '@/features/profile/components/ImageUploadGrid.vue'
+使用前先 import：import ImageUploadGrid from '@/shared/components/ImageUploadGrid.vue'
 <ImageUploadGrid v-model="images" :max="20" label="作品圖片" hint="單張 5MB 以內…" />
 v-model：已選的圖片陣列（UploadImage[]），資料由燈箱持有，這裡只負責加、刪；燈箱送出時從裡面拿 file
 max：最多幾張（一般作品 20、委託項目 5）
@@ -53,7 +53,7 @@ import { useTemplateRef, ref, onUnmounted } from 'vue'
 import emblaCarouselVue from 'embla-carousel-vue'
 import WheelGesturesPlugin from 'embla-carousel-wheel-gestures'
 import ImageUploadSlot from '@/shared/components/ImageUploadSlot.vue'
-import type { UploadImage } from '@/features/profile/types'
+import type { UploadImage } from '@/shared/types/upload'
 
 const props = defineProps<{ max: number; label: string; hint: string }>()
 const images = defineModel<UploadImage[]>({ required: true })

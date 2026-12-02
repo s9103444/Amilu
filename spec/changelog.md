@@ -3,6 +3,11 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/2
+
+- 元件位置（structure.md「兩個以上功能用才升 shared」）：委託申請頁也要用，`ImageUploadGrid`（原 profile）、`UserInfoBar`、`OpenStatusTag`（原 explore）搬到 `shared/components/`；`UploadImage` 型別從 `profile/types.ts` 搬到新建的 `shared/types/upload.ts`。
+- 委託申請頁照 features.md 4.1 做「自訂尺寸」「年齡分級」兩欄（Figma 第①區沒畫，第⑤區總覽有，以 spec 為準）。
+
 ## 2026/12/1
 
 - 路由守衛（structure.md 3.5）：沒登入打開 🔒 頁面導到 `/login?redirect=原網址`，登入後回原頁；用 `meta.requiresAuth` 標記、`beforeEach` 統一檢查。

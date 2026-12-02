@@ -23,7 +23,7 @@ image-url 要傳完整網址：src/assets/ 的圖用 import 拿（Vite 會給含
 authorId 傳帳號 ID 本身（不含 @）；沒有大頭照時傳 null 或不傳，會顯示預設圖。
 點擊事件由使用的地方加 @click。
 */
-import UserInfoBar from '@/features/explore/components/UserInfoBar.vue'
+import UserInfoBar from '@/shared/components/UserInfoBar.vue'
 
 withDefaults(
   defineProps<{
