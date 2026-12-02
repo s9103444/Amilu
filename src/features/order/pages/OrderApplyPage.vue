@@ -4,8 +4,9 @@
       <p class="text-small breadcrumb">首頁／創作者燈箱／委託申請</p>
       <h1 class="text-h2">委託申請</h1>
     </div>
-
-    <div class="apply-body">
+    <p v-if="isLoading" class="text-small hint">載入中…</p>
+    <p v-else-if="!info || !selectedItem" class="text-small hint">查無此委託項目</p>
+    <div v-else class="apply-body">
       <!-- 左欄：五個區塊（features.md 4.1 單頁五區） -->
       <div class="apply-form">
         <!-- ① 委託項目與規格 -->
@@ -14,8 +15,7 @@
             <StepNumber :number="1" />
             <h2 class="text-h3 card-title">委託項目與規格</h2>
           </div>
-          <!-- TODO 第 2 輪：改成由頁面傳入這位創作者的項目，v-model 拿選中的 item_id（目前元件自己讀 mocks） -->
-          <CommissionItemSelect />
+          <CommissionItemSelect v-model="selectedItemId" :items="info.items" />
           <div class="field">
             <p class="text-caption-m">畫布方向</p>
             <div class="options">
@@ -98,28 +98,33 @@
             <StepNumber :number="4" />
             <h2 class="text-h3 card-title">預算與時程</h2>
           </div>
-          <!-- TODO 第 2 輪：三列改讀項目與創作者設定 -->
           <dl class="info-box">
             <div class="info-row">
               <dt class="field-title">
                 <span class="text-small hint">項目價格</span>
                 <span class="text-badge readonly-tag">唯讀</span>
               </dt>
-              <dd class="text-small">NT$ 1,500+</dd>
+              <dd class="text-small">{{ formatAmount(selectedItem.price) }}+</dd>
             </div>
             <div class="info-row">
               <dt class="field-title">
                 <span class="text-small hint">分段方案</span>
                 <span class="text-badge readonly-tag">唯讀</span>
               </dt>
-              <dd class="text-small">五點分段 (草稿 &gt; 線稿 &gt; 彩稿 &gt; 精稿 &gt; 完稿)</dd>
+              <dd class="text-small">{{ selectedItem.stage_plan_pref }} ({{ stageText }})</dd>
             </div>
             <div class="info-row">
               <dt class="field-title">
                 <span class="text-small hint">訂金</span>
                 <span class="text-badge readonly-tag">唯讀</span>
               </dt>
-              <dd class="text-small">30% (第一階段確認後撥付)</dd>
+              <dd class="text-small">
+                {{
+                  isNoDeposit
+                    ? '不收訂金（一次付清）'
+                    : `${info.creator.deposit_percent} (第一階段確認後撥付)`
+                }}
+              </dd>
             </div>
           </dl>
           <!-- TODO 第 3 輪：FormInput 加數字欄＋右側 NT$、日期欄＋月曆圖示 -->
@@ -161,23 +166,31 @@
 
       <!-- 右欄：委託摘要（唯讀）；手機版排到表單上面 -->
       <aside class="card summary">
-        <!-- TODO 第 2 輪：創作者、項目、訂金、分段、修改次數改讀資料 -->
         <div class="creator">
-          <UserInfoBar name="作者名稱" user-id="im_temp_id" layout="horizontal" />
-          <OpenStatusTag :open="true" />
+          <UserInfoBar
+            :avatar-url="info.creator.avatar_url"
+            :name="info.creator.nickname"
+            :user-id="info.creator.id"
+            layout="horizontal"
+          />
+          <OpenStatusTag :open="info.creator.is_open" />
         </div>
         <hr class="divider" />
         <div class="summary-item">
           <p class="text-small hint">委託項目</p>
           <ul class="summary-layout">
-            <li class="text-small">頭像（肩膀以上）</li>
-            <li class="text-small">NT$ 1,500+</li>
-            <li class="text-small">預付訂金 30%</li>
+            <li class="text-small">{{ selectedItem.title }}</li>
+            <li class="text-small">{{ formatAmount(selectedItem.price) }}+</li>
             <li class="text-small">
-              <p>五點分段製程</p>
-              <p class="text-note hint">草稿 &gt; 線稿 &gt; 彩稿 &gt; 精稿 &gt; 完稿</p>
+              {{
+                isNoDeposit ? '不收訂金（一次付清）' : `預付訂金 ${info.creator.deposit_percent}`
+              }}
             </li>
-            <li class="text-small">包含 2 次修改次數</li>
+            <li class="text-small">
+              <p>{{ selectedItem.stage_plan_pref }}製程</p>
+              <p class="text-note hint">{{ stageText }}</p>
+            </li>
+            <li class="text-small">包含 {{ info.creator.revision_count }} 次修改次數</li>
           </ul>
         </div>
         <hr class="divider" />
@@ -200,10 +213,11 @@
 <script setup lang="ts">
 /*
 頁面：委託申請（/orders/new?item=:itemId，Figma 593:6219，features.md 4.1）
-第 1 輪（2026/12/2）：只排版面，欄位綁頁面自己的 ref，還沒接資料、還沒送出
+第 1 輪（2026/12/2）：排版面，欄位綁頁面自己的 ref
+第 2 輪（2026/12/2）：項目、創作者資料改讀 fetchApplyInfo；第⑤區總覽還是假字，還沒送出
 流程見 docs/progress.md「委託申請頁」
 */
-import { ref } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import StepNumber from '@/shared/components/StepNumber.vue'
 import OptionButton from '@/shared/components/OptionButton.vue'
 import FormInput from '@/shared/components/FormInput.vue'
@@ -216,6 +230,10 @@ import Button from '@/shared/components/Button.vue'
 import CommissionItemSelect from '@/features/order/components/CommissionItemSelect.vue'
 import ApplyStepItem from '@/features/order/components/ApplyStepItem.vue'
 import type { UploadImage } from '@/shared/types/upload'
+import { useRoute } from 'vue-router'
+import type { ApplyInfo } from '@/features/order/types'
+import { fetchApplyInfo } from '@/features/order/api'
+import { formatAmount } from '@/shared/utils/formatAmount'
 
 const STEP_TITLES = ['委託項目與規格', '需求描述', '授權範圍', '預算與時程', '確認委託內容']
 
@@ -233,6 +251,10 @@ const budget = ref('')
 const expectedDate = ref('')
 // ⑤ 同意條款
 const agreed = ref(false)
+const route = useRoute()
+const info = ref<ApplyInfo | null>(null)
+const isLoading = ref(true)
+const selectedItemId = ref('')
 
 // 第⑤區總覽：先放假字，第 5 輪改成 computed
 const overviewRows = [
@@ -244,6 +266,28 @@ const overviewRows = [
     summary: '項目價格 NT$ 1,500+｜我的預算 NT$ 2,000｜預期收稿 2026/11/30｜五點分段／訂金 30%',
   },
 ]
+
+onMounted(async () => {
+  const itemUser = route.query.item
+  if (typeof itemUser === 'string') {
+    info.value = await fetchApplyInfo(itemUser)
+    selectedItemId.value = itemUser
+  }
+  isLoading.value = false
+})
+
+// 目前選中的那一筆項目：info 抓到資料、或在①換項目（selectedItemId 變）時自動重算；找不到是 undefined
+const selectedItem = computed(() =>
+  info.value?.items.find((item) => item.item_id === selectedItemId.value),
+)
+// 分段方案的階段順序：④和右欄共用，換項目時自動重算
+const stageText = computed(() =>
+  selectedItem.value?.stage_plan_pref === '三點分段'
+    ? '草稿 > 精稿 > 完稿'
+    : '草稿 > 線稿 > 彩稿 > 精稿 > 完稿',
+)
+// 創作者設「無需先支付」時，畫面顯示「不收訂金（一次付清）」（features.md 訂金比例）
+const isNoDeposit = computed(() => info.value?.creator.deposit_percent === '無需先支付')
 </script>
 
 <style lang="scss" scoped>

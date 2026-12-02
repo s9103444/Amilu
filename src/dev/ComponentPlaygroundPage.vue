@@ -815,7 +815,7 @@
       <h2>CommissionItemSelect</h2>
       <p>收合時只顯示目前選的項目；點「更換項目」展開全部項目，被選的那列有勾勾</p>
       <div class="wide">
-        <CommissionItemSelect />
+        <CommissionItemSelect v-model="applyItemId" :items="applyItems" />
       </div>
     </section>
 
@@ -1163,7 +1163,8 @@ import StageDeadlineRow from '@/features/order/components/StageDeadlineRow.vue'
 import AmountRow from '@/features/order/components/AmountRow.vue'
 import ApplyStepItem from '@/features/order/components/ApplyStepItem.vue'
 import { STAGE_LABEL } from '@/features/order/stageLabel'
-import type { StageNo } from '@/features/order/types'
+import type { ApplyItem, StageNo } from '@/features/order/types'
+import { fetchApplyInfo } from '@/features/order/api'
 import illustrationImg from '@/assets/category/illustration.webp'
 import characterArtImg from '@/assets/category/character-art.webp'
 import sampleAvatarImg from '@/assets/user/sample-avatar.png'
@@ -1249,6 +1250,12 @@ const lastProfileCardEvent = ref('')
 const paymentPlan = ref('deposit')
 // CommissionItemOption 測試：預設選第一筆，模擬「從首頁點可委託項目卡片進來，預先展開被點的那列」
 const commissionItemId = ref('ci_001')
+// CommissionItemSelect 用：抓 ci_001 這位創作者的全部項目
+const applyItemId = ref('ci_001')
+const applyItems = ref<ApplyItem[]>([])
+fetchApplyInfo('ci_001').then((info) => {
+  applyItems.value = info?.items ?? []
+})
 // StageDeadlineRow 測試：三點分段 stage_no 是 1／4／5，不遞補
 const THREE_POINT_STAGES: StageNo[] = [1, 4, 5]
 const FIVE_POINT_STAGES: StageNo[] = [1, 2, 3, 4, 5]

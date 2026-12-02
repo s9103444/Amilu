@@ -69,3 +69,26 @@ export type OrderListItem = Order & {
   payment_due_at: string | null // PAYMENT.due_at：產生 ATM 虛擬帳號後才有，之前是 null
   current_stage: { stage_no: StageNo; deadline: string } | null // 第一個未確認的階段；製作中以外是 null
 }
+
+// 委託申請頁的一個可委託項目（COMMISSION_ITEM 裡這頁用得到的欄位＋封面）
+// 不 import explore/types 的 CommissionItem：features 之間不互相 import（structure.md 2.2）
+export type ApplyItem = {
+  item_id: string
+  title: string
+  description: string
+  price: number // 新台幣整數，畫面上才格式化
+  commercial_allowed: boolean // false ＝ 授權範圍只能選「個人」（features.md 4.1）
+  stage_plan_pref: '三點分段' | '五點分段'
+  cover_url: string // COMMISSION_ITEM_IMAGE 的 seq_no 1；沒有圖是空字串
+}
+
+// 委託申請頁打開時一次拿的資料（fetchApplyInfo 回傳）
+// 不含收款帳戶：委託人不該拿到
+export type ApplyInfo = {
+  creator: OrderPartySummary & {
+    is_open: boolean // Amilu 燈，後端算好（data-model.md 5.1）
+    deposit_percent: '30%' | '50%' | '無需先支付' // CREATOR_PROFILE.deposit_percent
+    revision_count: number // CREATOR_PROFILE.revision_count
+  }
+  items: ApplyItem[] // 這位創作者的所有項目，給「更換項目」用；包含網址帶來的那筆
+}

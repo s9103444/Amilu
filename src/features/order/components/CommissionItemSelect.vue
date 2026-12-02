@@ -8,11 +8,7 @@
       :aria-expanded="isOpen"
       @click="btnOpen"
     >
-      <img
-        class="cover cover--lg"
-        :src="findCover(selectedItem.item_id)"
-        :alt="selectedItem.title"
-      />
+      <img class="cover cover--lg" :src="selectedItem.cover_url" :alt="selectedItem.title" />
       <span class="info info--lg">
         <span class="text-caption item-title">{{ selectedItem.title }}</span>
         <span class="text-note item-subtitle">{{ selectedItem.description }}</span>
@@ -33,13 +29,13 @@
       </button>
       <ul class="list">
         <li
-          v-for="item in items"
+          v-for="item in props.items"
           :key="item.item_id"
           class="list-item"
           :class="{ 'list-item--selected': item.item_id === selectedId }"
           @click="selectItem(item.item_id)"
         >
-          <img class="cover cover--sm" :src="findCover(item.item_id)" :alt="item.title" />
+          <img class="cover cover--sm" :src="item.cover_url" :alt="item.title" />
           <span class="info">
             <span class="text-caption item-title">{{ item.title }}</span>
             <span class="text-note item-subtitle">{{ item.description }}</span>
@@ -57,20 +53,16 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import {
-  MOCK_COMMISSION_ITEMS as items,
-  MOCK_COMMISSION_ITEM_IMAGES as images,
-} from '@/mocks/commissionItem'
+import type { ApplyItem } from '@/features/order/types'
+const selectedId = defineModel<string>({ required: true })
+const props = defineProps<{
+  items: ApplyItem[]
+}>()
+
 const base = import.meta.env.BASE_URL
 const isOpen = ref(false)
-const selectedId = ref(items[0]!.item_id)
-const selectedItem = computed(() => items.find((item) => item.item_id === selectedId.value))
-// 每一列畫縮圖時呼叫：拿這列的 item_id，到圖片陣列找 seq_no 為 1 的封面（data-model.md 2.2）
-function findCover(itemId: string) {
-  const cover = images.find((image) => image.item_id === itemId && image.seq_no === 1)
-  return cover?.image_url ?? ''
-  //cover !== undefined ? cover.image_url : undefined
-}
+const selectedItem = computed(() => props.items.find((item) => item.item_id === selectedId.value))
+
 function btnOpen() {
   isOpen.value = !isOpen.value
 }

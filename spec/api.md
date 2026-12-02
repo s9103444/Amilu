@@ -129,6 +129,7 @@
 
 | 方法與路徑                                                                                                                             | 用途                                                                                                                                            | 對應畫面                                                                 | 對應資料表                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `GET /commission-items/{id}/apply-info` | 委託申請頁打開時要的資料（創作者設定＋這位創作者的所有項目），回應見下方 | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫) | `COMMISSION_ITEM`、`COMMISSION_ITEM_IMAGE`、`CREATOR_PROFILE`、`USER` |
 | `POST /orders`                                                                                                                         | 送出委託申請                                                                                                                                    | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫)                    | `ORDER`、`ORDER_REFERENCE_IMAGE`                      |
 | `POST /orders/{id}/quote`                                                                                                              | 創作者報價（金額、起訖日、各階段 deadline）                                                                                                     | [4.2 報價](features.md#42-報價創作者填寫)                                | `ORDER`                                               |
 | `POST /orders/{id}/confirm-quote`                                                                                                      | 委託人確認報價，進入付款流程                                                                                                                    | [4.3 付款頁](features.md#43-付款頁委託人)                                | `ORDER`                                               |
@@ -150,6 +151,16 @@
 | `GET /orders/{id}/termination-preview`                                                                                                 | 終止合作結算試算（三個固定欄位，即時計算）                                                                                                      | [4.9 終止合作燈箱](features.md#49-終止合作燈箱)                          | 見[第 3 節](#3-金額結算類特殊-api)                    |
 | `POST /orders/{id}/terminate`                                                                                                          | 申請終止合作（二次確認後送出，立即生效）                                                                                                        | [4.9](features.md#49-終止合作燈箱)                                       | `ORDER.terminated_by_id`／`terminated_at`             |
 | `POST /orders/{id}/ratings`                                                                                                            | 雙向評價（1～5 星）                                                                                                                             | [4.5 結案畫面](features.md#45-結案畫面)、[5.1 評價](features.md#51-評價) | `ORDER.rating_for_creator`／`rating_for_commissioner` |
+
+`GET /commission-items/{id}/apply-info` 的回應（2026/12/2 定）：要登入。一次帶回整頁要的資料，在頁面上「更換項目」不用再打 API。找不到項目回 404。
+
+| 欄位 | 來源 | 說明 |
+| --- | --- | --- |
+| `creator.id`、`nickname`、`avatar_url` | `USER` | 項目的創作者 |
+| `creator.is_open` | 後端算 | Amilu 燈（[data-model.md](data-model.md) 5.1），不存 |
+| `creator.deposit_percent`、`revision_count` | `CREATOR_PROFILE` | 訂金比例、修改次數；**不回傳收款帳戶** |
+| `items[]` | `COMMISSION_ITEM` | 這位創作者的所有項目（包含 `{id}` 那筆）：`item_id`、`title`、`description`、`price`、`commercial_allowed`、`stage_plan_pref` |
+| `items[].cover_url` | `COMMISSION_ITEM_IMAGE` | `seq_no` 1 的圖；沒有圖是空字串 |
 
 ### 2.5 模組五｜通知與評價
 

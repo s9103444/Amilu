@@ -2,8 +2,10 @@
 // 現在是假的，後端好了改成呼叫 GET /orders?role=&phase=、GET /me（api.md 草案），頁面不用動
 import { useAuthStore } from '@/features/account/store'
 import { MOCK_ORDER_LIST } from '@/mocks/order'
-import type { OrderListItem, OrderStatus } from '@/features/order/types'
+import type { ApplyInfo, OrderListItem, OrderStatus } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
+import { MOCK_USERS } from '@/mocks/user'
+import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
 
 // 進行中／歷史怎麼分：features.md 3.7（歷史＝三種終態）
 const ONGOING_STATUSES: OrderStatus[] = ['awaiting-quote', 'awaiting-payment', 'in-progress'] // 進行中的 3 種
@@ -32,4 +34,47 @@ export async function fetchIsCreator(): Promise<boolean> {
   if (!me) return false
   const profile = MOCK_CREATOR_PROFILES.find((p) => p.user_id === me.id)
   return profile?.store_approved ?? false // 沒有這筆 ＝ 沒開通過
+}
+
+// 【委託申請頁打開時由 OrderApplyPage 呼叫】用網址帶來的項目 ID，一次拿創作者設定＋他的所有項目
+// 後端好了改成呼叫 GET /commission-items/{id}/apply-info（api.md 2.4）
+// 找不到項目或創作者回傳 null；換項目時不用再呼叫，items 已經全部拿到了
+export async function fetchApplyInfo(itemId: string): Promise<ApplyInfo | null> {
+  const item = MOCK_COMMISSION_ITEMS.find((item) => item.item_id === itemId)
+  if (!item) return null
+  const item_user = MOCK_USERS.find((user) => user.id === item.creator_id)
+  const item_creator_profile = MOCK_CREATOR_PROFILES.find(
+    (profile) => profile.user_id === item.creator_id,
+  )
+  if (!item_user || !item_creator_profile) return null
+
+  const items = MOCK_COMMISSION_ITEMS.filter((item) => item.creator_id === item_user.id).map(
+    (applyItem) => {
+      // 用這一輪的 applyItem.item_id 找，每個項目才會拿到自己的封面（seq_no 1）
+      const applyItemCover = MOCK_COMMISSION_ITEM_IMAGES.find(
+        (image) => image.item_id === applyItem.item_id && image.seq_no === 1,
+      )
+      return {
+        item_id: applyItem.item_id,
+        title: applyItem.title,
+        description: applyItem.description,
+        price: applyItem.price,
+        commercial_allowed: applyItem.commercial_allowed,
+        stage_plan_pref: applyItem.stage_plan_pref,
+        cover_url: applyItemCover?.image_url ?? '', // find 拿到的是整筆圖片資料，只取網址
+      }
+    },
+  )
+  return {
+    creator: {
+      id: item_user.id,
+      nickname: item_user.nickname,
+      avatar_url: item_user.avatar_url,
+      // Amilu 燈：手動開放＋已開通＋至少 1 筆項目（data-model.md 5.1）；上面已找到項目，第三個一定成立
+      is_open: item_creator_profile.light_status === '開放' && item_creator_profile.store_approved,
+      deposit_percent: item_creator_profile.deposit_percent,
+      revision_count: item_creator_profile.revision_count,
+    },
+    items,
+  }
 }

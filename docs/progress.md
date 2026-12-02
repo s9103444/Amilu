@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**明天（2026/12/2）開始：委託申請頁**，先看下方「委託申請頁」的兩個待決定，回覆後再拆輪次。
+**委託申請頁**：第 0～2 輪完成（2026/12/2），下一步第 3 輪（`FormInput` 數字欄＋NT$、日期欄），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
 開通創作者模式：第 1～5 輪完成並經瀏覽器確認（2026/11/30），含手機驗證頁，見下方「開通創作者模式」。
@@ -185,14 +185,17 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 **已決定（2026/12/2）**
 
 1. ✅ 自訂尺寸、年齡分級**要做**（照 features.md 4.1，Figma 第①區沒畫）。⬜ 接資料那輪確認 ORDER 有沒有對應欄位（data-model.md 沒列完整欄位，欄位清單在 FigJam）
-3. ✅ 第 1 輪 版面（2026/12/2）：路由 `orders/new`＋`order/pages/OrderApplyPage.vue`；五區卡片、右欄摘要（手機排在表單上面）、現成元件都放好，欄位綁頁面 ref；資料是假字，頁面裡標了各輪 TODO。`ImageUploadGrid` 加 `optional`（顯示選填）、`cover`（第一張要不要標封面）兩個選填 prop，燈箱照舊；⬜ 瀏覽器確認
+3. ✅ 第 1 輪 版面（2026/12/2）：路由 `orders/new`＋`order/pages/OrderApplyPage.vue`；五區卡片、右欄摘要（手機排在表單上面）、現成元件都放好，欄位綁頁面 ref；資料是假字，頁面裡標了各輪 TODO。`ImageUploadGrid` 加 `optional`（顯示選填）、`cover`（第一張要不要標封面）兩個選填 prop，燈箱照舊；✅ 瀏覽器確認
+4. ✅ 第 2 輪 接資料（2026/12/2）：`order/api.ts` 的 `fetchApplyInfo`（假資料）、`ApplyInfo`／`ApplyItem` 型別；`CommissionItemSelect` 改成 `items`＋v-model；①④區和右欄讀真資料，換項目會跟著變，載入中／查無項目都有畫面；type-check 通過、✅ 瀏覽器確認。⑤總覽（`overviewRows`）還是假字，等總覽那輪換成 computed
+5. ⬜ 第 3 輪 `FormInput`：數字欄＋右側 NT$、日期欄＋月曆圖示
+6. ⬜ 之後：不可商用鎖「個人」、⑤總覽即時算、捲動進度、送出、燈箱「我要委託」接路由，最後 ACC-06 手機驗證暫存
 2. ✅ 第 0 輪 搬元件：`ImageUploadGrid`、`UserInfoBar`、`OpenStatusTag` 搬到 `shared/components/`，`UploadImage` 型別搬到 `shared/types/upload.ts`；type-check 通過
 
 **元件盤點（2026/12/1，對照 Figma 圖層）**
 
 - ✅ 直接用：`StepNumber`（步驟編號）、`OptionButton`（畫布方向、授權層級）、`FormTextarea`（補充說明，要確認有沒有「38 / 500 字」計數）、`FormCheckbox`（同意條款）、`Button`（我要委託）、`order/ApplyStepItem`（右欄填寫進度）
 - 🔧 要先改：
-  - `order/CommissionItemSelect`：現在直接 import mocks、列出所有人的項目、沒有 v-model → 改成頁面傳入這位創作者的項目，v-model 回傳選中的 item_id
+  - ✅ `order/CommissionItemSelect`：改成頁面傳入這位創作者的項目，v-model 回傳選中的 item_id（第 2 輪）
   - `FormInput`：沒有數字欄＋右側「NT$」單位（我的預算）、沒有日期欄＋月曆圖示（預期收稿日期；`order/StageDeadlineRow` 有 `type="date"` 寫法可參考）
 - 🆕 頁面裡直接寫（只有這頁用）：「唯讀」小標籤、授權條款摘要框、項目資訊三列（可參考 `order/AmountRow`）、第⑤區總覽列（區塊名＋摘要＋「修改」）、右欄委託項目摘要
 

@@ -5,6 +5,7 @@
 
 ## 2026/12/2
 
+- API（api.md 2.4）：定出 `GET /commission-items/{id}/apply-info`：委託申請頁一次拿創作者設定（Amilu 燈、訂金比例、修改次數）＋這位創作者的所有項目；不含收款帳戶，找不到項目回 404。
 - 分隔線顏色（design-spec.md 1.1）：卡片、燈箱、選單裡的分隔線統一用 `--color-border-light`（`base/200`），比 Figma 的 `neutral/300` 淡；頁尾、「或選擇」、頁籤底線不變。
 - 字級（design-spec.md 3）：每個 `.text-*` class 新增 `-m` 版本，字重改 Medium。
 - 元件位置（structure.md「兩個以上功能用才升 shared」）：委託申請頁也要用，`ImageUploadGrid`（原 profile）、`UserInfoBar`、`OpenStatusTag`（原 explore）搬到 `shared/components/`；`UploadImage` 型別從 `profile/types.ts` 搬到新建的 `shared/types/upload.ts`。
