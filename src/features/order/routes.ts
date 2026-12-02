@@ -5,4 +5,10 @@ export const orderRoutes = [
     component: () => import('@/features/order/pages/OrderManagementPage.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: 'orders/new',
+    name: 'order-apply',
+    component: () => import('@/features/order/pages/OrderApplyPage.vue'),
+    meta: { requiresAuth: true },
+  },
 ]

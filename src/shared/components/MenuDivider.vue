@@ -13,11 +13,10 @@
 
 <style lang="scss" scoped>
 // Figma 的線是 0.3px、#D1D1D1（不在色票內）。小於 1px 的線在不同解析度顯示不一致，
-// 所以用 1px 的 --color-border 再降低透明度，模擬那條淡線
+// 所以用 1px；顏色和全站分隔線統一（2026/12/2），不再疊透明度，疊了會淡到看不見
 .menu-divider {
   margin: 8px 12px;
   border: none;
-  border-top: 1px solid var(--color-border);
-  opacity: 0.5;
+  border-top: 1px solid var(--color-border-light);
 }
 </style>

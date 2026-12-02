@@ -224,7 +224,7 @@ async function onSubmit() {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 單選欄位：標題列、選項、說明上下排，間距 12（同 CreatorSettingsPage 的 .field）

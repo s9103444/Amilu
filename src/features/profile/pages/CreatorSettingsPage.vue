@@ -351,7 +351,7 @@ onUnmounted(() => {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 收款帳戶三欄：手機上下排；平板以上並排，銀行代碼 180、帳號撐滿、戶名 240（Figma 553:2418）

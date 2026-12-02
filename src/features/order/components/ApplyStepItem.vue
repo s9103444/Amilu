@@ -30,7 +30,6 @@ defineProps<{
 .step {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
 .status {
@@ -44,8 +43,8 @@ defineProps<{
 
 // Figma 匯出的是 18px 格子裡半徑 4 的圓
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 4px;
+  height: 4px;
   border-radius: 999px;
   background: var(--color-step-todo);
 }

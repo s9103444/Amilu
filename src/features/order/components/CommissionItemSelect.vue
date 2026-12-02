@@ -14,8 +14,8 @@
         :alt="selectedItem.title"
       />
       <span class="info info--lg">
-        <span class="text-body item-title">{{ selectedItem.title }}</span>
-        <span class="text-small item-subtitle">{{ selectedItem.description }}</span>
+        <span class="text-caption item-title">{{ selectedItem.title }}</span>
+        <span class="text-note item-subtitle">{{ selectedItem.description }}</span>
       </span>
       <span class="toggle">
         <span class="text-small">更換項目</span>
@@ -41,8 +41,8 @@
         >
           <img class="cover cover--sm" :src="findCover(item.item_id)" :alt="item.title" />
           <span class="info">
-            <span class="text-body item-title">{{ item.title }}</span>
-            <span class="text-small item-subtitle">{{ item.description }}</span>
+            <span class="text-caption item-title">{{ item.title }}</span>
+            <span class="text-note item-subtitle">{{ item.description }}</span>
           </span>
           <!-- 已選那列顯示橘色勾勾；其他列放同尺寸的空位，文字寬度才會一致 -->
           <span v-if="item.item_id === selectedId" class="check">

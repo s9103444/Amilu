@@ -221,12 +221,12 @@ const stageNos = computed<StageNo[]>(() => {
   gap: 12px;
 }
 
-// 分隔線：整條 1px（MenuDivider 有左右留白和透明度，是 header 選單用的）
+// 分隔線：整條 1px（MenuDivider 有左右留白，是 header 選單用的）
 .divider {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 //-----④ 選單（Figma 選單，項目之間間距 4）-----//

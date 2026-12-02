@@ -185,6 +185,7 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 **已決定（2026/12/2）**
 
 1. ✅ 自訂尺寸、年齡分級**要做**（照 features.md 4.1，Figma 第①區沒畫）。⬜ 接資料那輪確認 ORDER 有沒有對應欄位（data-model.md 沒列完整欄位，欄位清單在 FigJam）
+3. ✅ 第 1 輪 版面（2026/12/2）：路由 `orders/new`＋`order/pages/OrderApplyPage.vue`；五區卡片、右欄摘要（手機排在表單上面）、現成元件都放好，欄位綁頁面 ref；資料是假字，頁面裡標了各輪 TODO。`ImageUploadGrid` 加 `optional`（顯示選填）、`cover`（第一張要不要標封面）兩個選填 prop，燈箱照舊；⬜ 瀏覽器確認
 2. ✅ 第 0 輪 搬元件：`ImageUploadGrid`、`UserInfoBar`、`OpenStatusTag` 搬到 `shared/components/`，`UploadImage` 型別搬到 `shared/types/upload.ts`；type-check 通過
 
 **元件盤點（2026/12/1，對照 Figma 圖層）**

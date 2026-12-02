@@ -4,7 +4,9 @@
     <div class="title-content">
       <div class="note">
         <span class="text-caption label">{{ label }}</span>
-        <span class="text-note label--nes">必填</span>
+        <!-- optional 傳 true 時顯示「選填」（委託申請的參考圖），預設「必填」（上傳燈箱） -->
+        <span v-if="optional" class="text-note label--opt">選填</span>
+        <span v-else class="text-note label--nes">必填</span>
       </div>
       <span class="text-note count">{{ images.length }} / {{ max }} 張</span>
     </div>
@@ -25,7 +27,7 @@
         <ImageUploadSlot
           v-for="(image, index) in images"
           :key="image.url"
-          :status="index === 0 ? 'uploaded-cover' : 'uploaded'"
+          :status="index === 0 && cover ? 'uploaded-cover' : 'uploaded'"
           :src="image.url"
           @remove="removeImage(index)"
         />
@@ -48,6 +50,8 @@
 v-model：已選的圖片陣列（UploadImage[]），資料由燈箱持有，這裡只負責加、刪；燈箱送出時從裡面拿 file
 max：最多幾張（一般作品 20、委託項目 5）
 label、hint：標題列文字、格子下方說明；兩個燈箱寫法不同，由外面傳
+optional：標題旁改顯示「選填」；cover：第一張要不要標「封面」，預設要（委託申請的參考圖沒有封面，傳 :cover="false"）
+<ImageUploadGrid v-model="refs" :max="5" label="參考圖片" hint="…" optional :cover="false" />
 */
 import { useTemplateRef, ref, onUnmounted } from 'vue'
 import emblaCarouselVue from 'embla-carousel-vue'
@@ -55,7 +59,10 @@ import WheelGesturesPlugin from 'embla-carousel-wheel-gestures'
 import ImageUploadSlot from '@/shared/components/ImageUploadSlot.vue'
 import type { UploadImage } from '@/shared/types/upload'
 
-const props = defineProps<{ max: number; label: string; hint: string }>()
+const props = withDefaults(
+  defineProps<{ max: number; label: string; hint: string; optional?: boolean; cover?: boolean }>(),
+  { cover: true },
+)
 const images = defineModel<UploadImage[]>({ required: true })
 const imageFileEl = useTemplateRef<HTMLInputElement>('image-file')
 // dragFree：放手停在哪就是哪，不吸附到某一格；WheelGesturesPlugin：觸控板左右滑也能捲
@@ -136,6 +143,9 @@ onUnmounted(() => {
 .label--nes {
   color: var(--color-required);
 }
+.label--opt {
+  color: var(--color-text-secondary);
+}
 .count {
   color: var(--color-text-secondary);
 }
@@ -154,5 +164,8 @@ onUnmounted(() => {
   > * {
     flex-shrink: 0;
   }
+}
+.hint {
+  color: var(--color-text-secondary);
 }
 </style>

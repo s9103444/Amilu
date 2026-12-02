@@ -230,12 +230,12 @@ function onQuoteInput(event: Event) {
   background: var(--color-border);
 }
 
-// 分隔線：整條 1px（MenuDivider 有左右留白和透明度，是 header 選單用的）
+// 分隔線：整條 1px（MenuDivider 有左右留白，是 header 選單用的）
 .divider {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 .amounts {

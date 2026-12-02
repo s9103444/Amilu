@@ -76,6 +76,6 @@ function noteOf(step: ActivationStep): string | undefined {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 </style>

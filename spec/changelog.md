@@ -5,6 +5,8 @@
 
 ## 2026/12/2
 
+- 分隔線顏色（design-spec.md 1.1）：卡片、燈箱、選單裡的分隔線統一用 `--color-border-light`（`base/200`），比 Figma 的 `neutral/300` 淡；頁尾、「或選擇」、頁籤底線不變。
+- 字級（design-spec.md 3）：每個 `.text-*` class 新增 `-m` 版本，字重改 Medium。
 - 元件位置（structure.md「兩個以上功能用才升 shared」）：委託申請頁也要用，`ImageUploadGrid`（原 profile）、`UserInfoBar`、`OpenStatusTag`（原 explore）搬到 `shared/components/`；`UploadImage` 型別從 `profile/types.ts` 搬到新建的 `shared/types/upload.ts`。
 - 委託申請頁照 features.md 4.1 做「自訂尺寸」「年齡分級」兩欄（Figma 第①區沒畫，第⑤區總覽有，以 spec 為準）。
 

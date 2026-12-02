@@ -115,7 +115,7 @@ function onImageChange(index: number) {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 項目列表：標題列＋各列，間距 12（Figma 526:2036）
