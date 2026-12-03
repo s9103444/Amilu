@@ -2,7 +2,13 @@
 // 現在是假的，後端好了改成呼叫 GET /orders?role=&phase=、GET /me（api.md 草案），頁面不用動
 import { useAuthStore } from '@/features/account/store'
 import { MOCK_ORDER_LIST } from '@/mocks/order'
-import type { ApplyInfo, OrderListItem, OrderStatus } from '@/features/order/types'
+import type {
+  ApplyInfo,
+  CreateOrderResult,
+  NewOrder,
+  OrderListItem,
+  OrderStatus,
+} from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
 import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
@@ -77,4 +83,47 @@ export async function fetchApplyInfo(itemId: string): Promise<ApplyInfo | null> 
     },
     items,
   }
+}
+
+// 【委託申請頁按「我要委託」並確認後呼叫】檢查 → 建立一筆「待乙方報價」的案件
+// 後端好了改成呼叫 POST /orders（multipart/form-data）；假資料塞進 mock 陣列，重新整理後消失
+export async function createOrder(data: NewOrder): Promise<CreateOrderResult> {
+  const me = useAuthStore().currentUser
+  if (!me) return { ok: false, message: '請先登入帳戶' }
+  if (me.account_status !== '正常') return { ok: false, message: '此帳號目前無法發送新的委託' }
+
+  const info = await fetchApplyInfo(data.item_id)
+  const item = info?.items.find((item) => item.item_id === data.item_id)
+  if (!info || !item) return { ok: false, message: '查無此委託項目' }
+  if (info.creator.id === me.id) return { ok: false, message: '無法委託自己的項目' } // ACC-07
+  if (!info.creator.is_open) return { ok: false, message: '創作者當前不提供接案' }
+  if (data.license_level === '商業' && !item.commercial_allowed) {
+    return { ok: false, message: '此項目不開放商用' }
+  }
+
+  const orderId = `o_${Date.now()}`
+  MOCK_ORDER_LIST.push({
+    order_id: orderId,
+    creator_id: info.creator.id,
+    commissioner_id: me.id,
+    // 契約快照：送出這一刻複製一份，創作者之後改設定不影響這筆
+    item_title_snapshot: item.title,
+    revision_count_snapshot: info.creator.revision_count,
+    stage_plan_snapshot: item.stage_plan_pref,
+    status: 'awaiting-quote',
+    quote_amount: null,
+    created_at: new Date().toISOString(),
+    completed_at: null,
+    terminated_at: null,
+    rating_for_creator: null,
+    creator: {
+      id: info.creator.id,
+      nickname: info.creator.nickname,
+      avatar_url: info.creator.avatar_url,
+    },
+    commissioner: { id: me.id, nickname: me.nickname, avatar_url: me.avatar_url },
+    payment_due_at: null,
+    current_stage: null,
+  })
+  return { ok: true, order_id: orderId }
 }

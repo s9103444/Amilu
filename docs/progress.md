@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**委託申請頁**：第 0～6 輪完成（2026/12/3），下一步第 7 輪（送出申請），見下方「委託申請頁」。
+**委託申請頁**：第 0～7 輪程式完成（2026/12/3，第 7 輪待瀏覽器確認），下一步第 8 輪（ACC-06 手機驗證暫存），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
 開通創作者模式：第 1～5 輪完成並經瀏覽器確認（2026/11/30），含手機驗證頁，見下方「開通創作者模式」。
@@ -184,7 +184,7 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 
 **已決定（2026/12/2）**
 
-1. ✅ 自訂尺寸、年齡分級**要做**（照 features.md 4.1，Figma 第①區沒畫）。⬜ 接資料那輪確認 ORDER 有沒有對應欄位（data-model.md 沒列完整欄位，欄位清單在 FigJam）
+1. ✅ 自訂尺寸、年齡分級**要做**（照 features.md 4.1，Figma 第①區沒畫）。✅ FigJam 的 ORDER 已有 `canvas_orientation`、`custom_size`、`age_rating`、`spec_note`、`license_level`、`budget`、`expected_date`，不用新增欄位（2026/12/3 確認）
 3. ✅ 第 1 輪 版面（2026/12/2）：路由 `orders/new`＋`order/pages/OrderApplyPage.vue`；五區卡片、右欄摘要（手機排在表單上面）、現成元件都放好，欄位綁頁面 ref；資料是假字，頁面裡標了各輪 TODO。`ImageUploadGrid` 加 `optional`（顯示選填）、`cover`（第一張要不要標封面）兩個選填 prop，燈箱照舊；✅ 瀏覽器確認
 4. ✅ 第 2 輪 接資料（2026/12/2）：`order/api.ts` 的 `fetchApplyInfo`（假資料）、`ApplyInfo`／`ApplyItem` 型別；`CommissionItemSelect` 改成 `items`＋v-model；①④區和右欄讀真資料，換項目會跟著變，載入中／查無項目都有畫面；type-check 通過、✅ 瀏覽器確認。⑤總覽（`overviewRows`）還是假字，等總覽那輪換成 computed
 5. ✅ 第 3 輪 `FormInput`（2026/12/3）：`type="unit"`（左側 NT$）、`type="date"`（原生日期欄＋月曆圖示，點整個框開選單）；預算有填要是大於 0 的整數；✅ 瀏覽器確認
@@ -192,7 +192,16 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 6. ✅ 第 4 輪 不可商用鎖「個人」（2026/12/3）：`OptionButton` 加 `disabled`；換到不可商用的項目時，已選的「商業」改回「個人」；✅ 瀏覽器確認
 7. ✅ 第 5 輪 ⑤總覽（2026/12/3）：`overviewRows` 改成 computed，「修改」捲回該區（區塊 id `apply-step-1`～`5`）；選填沒填的不顯示，說明沒填顯示「未填說明」、超過 20 字截斷；✅ 瀏覽器確認
 8. ✅ 第 6 輪 右欄填寫進度（2026/12/3）：`updateCurrentStep` 聽 `scroll`，區塊頂端到視窗高度一半就算捲到，往回捲會變回灰色；平板以上右欄 `position: sticky`；手機右欄在表單上面，捲下去看不到進度，先不處理；✅ 瀏覽器確認
-9. ⬜ 之後：送出、燈箱「我要委託」接路由，最後 ACC-06 手機驗證暫存
+9. 🔄 第 7 輪 送出申請＋接入口（2026/12/3，程式完成、type-check 通過，⬜ 待瀏覽器確認）：`order/types.ts` 的 `NewOrder`／`CreateOrderResult`；`order/api.ts` 的 `createOrder`（假 `POST /orders`，api.md 2.4）；頁面 `canSubmit`、`onSubmit`（`confirm` → 送出 → `/me/orders`，失敗在按鈕下方顯示原因）；`CommissionShopLightbox` 的 `goApply` 帶選中的項目，沒選就帶第一個
+   - 假資料只存約稿管理用得到的欄位；規格、參考圖等做委託詳情頁時再補。重新整理後新案件會消失
+   - 委託詳情頁還沒有路由，送出後先去約稿管理；做好後改用回傳的 `order_id` 跳過去
+10. ⬜ 第 8 輪 ACC-06 手機驗證暫存（這頁最後一輪，features.md 1.2）。現況：沒驗證手機也能送出。做法是建議，開始前再確認：
+    - `createOrder` 加檢查：`phone_verified` 是 false 就擋下
+    - 按「我要委託」並確認後，沒驗證 → 把填好的內容暫存 → 去 `/verify-phone`，帶 `?from=order` 和項目 ID
+    - 暫存放 `order` 的 Pinia store（記憶體）：參考圖是 `File`，不能直接存進 sessionStorage；重新整理會消失
+    - `VerifyPhonePage` 的 `backTo` 加 `from=order` → 回申請頁（目前只認 `activate`，其他都回首頁）
+    - 回到申請頁：有暫存就填回表單；已驗證 → 直接送出，不再跳 `confirm`；按「返回」沒驗證 → 留在表單，內容還在
+    - 送出成功後清掉暫存；換帳號、換項目進來時不能用到舊的暫存
 2. ✅ 第 0 輪 搬元件：`ImageUploadGrid`、`UserInfoBar`、`OpenStatusTag` 搬到 `shared/components/`，`UploadImage` 型別搬到 `shared/types/upload.ts`；type-check 通過
 
 **元件盤點（2026/12/1，對照 Figma 圖層）**
@@ -205,7 +214,7 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 
 **頁面流程**
 
-1. 進入：委託商店燈箱點「我要委託」→ `/orders/new?item=項目ID`（`CommissionShopLightbox.vue:40` 還沒接）；沒登入由路由守衛先導去登入
+1. 進入：委託商店燈箱點「我要委託」→ `/orders/new?item=項目ID`（`goApply`，第 7 輪接上）；沒登入由路由守衛先導去登入
 2. 載入：從網址拿項目 ID → 拿項目、創作者設定（訂金比例、分段方案、修改次數）、同一創作者的其他項目（給「更換項目」）
 3. 填寫中連動：換項目 → ①④區和右欄跟著換；項目不可商用 → ③只能選個人；⑤總覽由①～④即時算，「修改」捲回該區；捲動時右欄進度亮起
 4. 按「我要委託」：檢查（必填只有授權層級、同意條款）→ 瀏覽器 `confirm` → 自己的項目擋下（ACC-07）→ 沒手機驗證先去 `/verify-phone`，驗證完**直接送出不用重填**（ACC-06）→ 建立訂單「待乙方報價」並複製契約快照（標題、說明、圖片、訂金比例、修改次數、分段方案）→ 前往委託詳情頁
@@ -216,7 +225,7 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 - ✅ header 上傳圖示打開上傳選單（`UploadMenu`，2026/11/16）：一般貼文／委託項目，和頭像選單共用 `UPLOAD_ITEMS`；點選項目前只關選單，等上傳頁路由
 
 - 🟡 作品展示燈箱（features.md 2.5，`WorkLightbox`）：已接首頁卡片，待瀏覽器確認；還沒做「我要委託」、點頭像看完整專頁
-- 🟡 委託商店燈箱（features.md 2.6，`CommissionShopLightbox`）：已接首頁可委託卡片與作品燈箱的「查看可委託項目」，待瀏覽器確認；「我要委託」等申請頁路由
+- 🟡 委託商店燈箱（features.md 2.6，`CommissionShopLightbox`）：已接首頁可委託卡片與作品燈箱的「查看可委託項目」，待瀏覽器確認；「我要委託」已接申請頁（2026/12/3）
 - 燈箱共用：外框 `shared/components/Lightbox.vue`（黑底、✕、Esc、背景不捲動）、左右版型 `explore/components/LightboxLayout.vue`；手機版上圖下文是前端自訂（Figma 只有桌機）
 - 燈箱圖片捲動方向（2026/11/16 彥廷決定）：手機**橫向**左右滑、對齊左緣；平板以上垂直、捲軸放左側。spec 2.5 與 changelog 已同步
 - mock 補了 `USER.bio`、`mocks/creatorProfile.ts`（`light_status`、`store_approved`）、w_001／w_003 多張圖

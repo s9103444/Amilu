@@ -170,7 +170,10 @@
             </FormCheckbox>
           </div>
           <div class="submit">
-            <Button class="submit-button">我要委託</Button>
+            <Button class="submit-button" :disabled="!canSubmit || isSubmitting" @click="onSubmit"
+              >我要委託</Button
+            >
+            <p v-if="submitError" class="text-note submit-error">{{ submitError }}</p>
             <p class="text-badge hint">送出後會等待創作者報價，創作者報價前你都可以隨時取消。</p>
           </div>
         </section>
@@ -244,9 +247,9 @@ import Button from '@/shared/components/Button.vue'
 import CommissionItemSelect from '@/features/order/components/CommissionItemSelect.vue'
 import ApplyStepItem from '@/features/order/components/ApplyStepItem.vue'
 import type { UploadImage } from '@/shared/types/upload'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { ApplyInfo } from '@/features/order/types'
-import { fetchApplyInfo } from '@/features/order/api'
+import { createOrder, fetchApplyInfo } from '@/features/order/api'
 import { formatAmount } from '@/shared/utils/formatAmount'
 
 const STEP_TITLES = ['委託項目與規格', '需求描述', '授權範圍', '預算與時程', '確認委託內容']
@@ -270,6 +273,7 @@ const expectedDate = ref('')
 // ⑤ 同意條款
 const agreed = ref(false)
 const route = useRoute()
+const router = useRouter()
 const info = ref<ApplyInfo | null>(null)
 const isLoading = ref(true)
 const selectedItemId = ref('')
@@ -336,10 +340,10 @@ function updateCurrentStep() {
 
 onMounted(async () => {
   window.addEventListener('scroll', updateCurrentStep, { passive: true })
-  const itemUser = route.query.item
-  if (typeof itemUser === 'string') {
-    info.value = await fetchApplyInfo(itemUser)
-    selectedItemId.value = itemUser
+  const itemId = route.query.item
+  if (typeof itemId === 'string') {
+    info.value = await fetchApplyInfo(itemId)
+    selectedItemId.value = itemId
   }
   isLoading.value = false
   await nextTick() // 等五個區塊真的畫到畫面上，才量得到位置
@@ -367,6 +371,44 @@ const stageText = computed(() =>
 )
 // 創作者設「無需先支付」時，畫面顯示「不收訂金（一次付清）」（features.md 訂金比例）
 const isNoDeposit = computed(() => info.value?.creator.deposit_percent === '無需先支付')
+
+// 【勾同意、改預算時自動重算】能不能送出：有勾同意、預算沒有錯誤、創作者接案中
+const canSubmit = computed(
+  () => agreed.value && !budgetError.value && info.value?.creator.is_open === true,
+)
+const isSubmitting = ref(false) // 送出中，按鈕反灰，防連按送兩次
+const submitError = ref('') // 送出失敗時顯示的文字
+
+// 【按「我要委託」時觸發】確認 → 整理資料 → 送出 → 成功就去約稿管理
+async function onSubmit() {
+  if (!canSubmit.value || isSubmitting.value) return
+  if (!window.confirm('確定要送出委託申請嗎？')) return
+
+  isSubmitting.value = true
+  submitError.value = ''
+  try {
+    const result = await createOrder({
+      item_id: selectedItemId.value,
+      canvas_orientation: orientation.value,
+      custom_size: customSize.value.trim() || null,
+      age_rating: ageRating.value,
+      spec_note: description.value.trim() || null,
+      license_level: license.value,
+      budget: budget.value ? Number(budget.value) : null,
+      expected_date: expectedDate.value || null,
+      reference_images: referenceImages.value
+        .map((image) => image.file)
+        .filter((file): file is File => file !== null),
+    })
+    if (!result.ok) {
+      submitError.value = result.message
+      return
+    }
+    router.push('/me/orders')
+  } finally {
+    isSubmitting.value = false
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -562,7 +604,9 @@ dl.info-box {
     flex-wrap: nowrap;
   }
 }
-
+.submit-error {
+  color: var(--color-error);
+}
 // 區塊名固定寬 180，摘要吃剩下的寬
 .overview-title {
   flex-shrink: 0;

@@ -92,3 +92,20 @@ export type ApplyInfo = {
   }
   items: ApplyItem[] // 這位創作者的所有項目，給「更換項目」用；包含網址帶來的那筆
 }
+
+// 送出委託申請時給後端的資料（POST /orders）；欄位名對齊 FigJam 的 ORDER
+// 不含契約快照、委託人是誰：後端自己從資料庫和登入身分拿，不能相信前端送的
+export type NewOrder = {
+  item_id: string
+  canvas_orientation: '直式' | '橫式'
+  custom_size: string | null // 選填，沒填是 null
+  age_rating: '全年齡' | 'R-18'
+  spec_note: string | null
+  license_level: '個人' | '商業'
+  budget: number | null
+  expected_date: string | null // 'YYYY-MM-DD'
+  reference_images: File[]
+}
+
+// 成功拿到新案件編號；失敗拿到要顯示給使用者的文字
+export type CreateOrderResult = { ok: true; order_id: string } | { ok: false; message: string }
