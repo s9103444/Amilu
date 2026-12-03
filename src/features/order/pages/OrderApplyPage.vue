@@ -10,14 +10,14 @@
       <!-- 左欄：五個區塊（features.md 4.1 單頁五區） -->
       <div class="apply-form">
         <!-- ① 委託項目與規格 -->
-        <section class="card">
+        <section class="card" id="apply-step-1">
           <div class="card-heading">
             <StepNumber :number="1" />
             <h2 class="text-h3 card-title">委託項目與規格</h2>
           </div>
           <CommissionItemSelect v-model="selectedItemId" :items="info.items" />
           <div class="field">
-            <p class="text-caption-m">畫布方向</p>
+            <FieldLabel>畫布方向</FieldLabel>
             <div class="options">
               <OptionButton v-model="orientation" name="orientation" value="直式"
                 >直式</OptionButton
@@ -32,7 +32,7 @@
             >自訂尺寸</FormInput
           >
           <div class="field">
-            <p class="text-caption-m">年齡分級</p>
+            <FieldLabel>年齡分級</FieldLabel>
             <div class="options">
               <OptionButton v-model="ageRating" name="age-rating" value="全年齡"
                 >全年齡</OptionButton
@@ -43,7 +43,7 @@
         </section>
 
         <!-- ② 需求描述 -->
-        <section class="card">
+        <section class="card" id="apply-step-2">
           <div class="card-heading">
             <StepNumber :number="2" />
             <h2 class="text-h3 card-title">需求描述</h2>
@@ -62,25 +62,30 @@
         </section>
 
         <!-- ③ 授權範圍 -->
-        <section class="card">
+        <section class="card" id="apply-step-3">
           <div class="card-heading">
             <StepNumber :number="3" />
             <h2 class="text-h3 card-title">授權範圍</h2>
           </div>
           <div class="field">
-            <div class="field-title">
-              <p class="text-caption-m">授權層級</p>
-              <p class="text-note nes-hint">*必填</p>
-            </div>
-            <!-- TODO 第 4 輪：項目不可商用時只能選個人（features.md 4.1） -->
+            <FieldLabel requirement="necessary">授權層級</FieldLabel>
             <div class="options">
               <OptionButton v-model="license" name="license" value="個人">個人用途</OptionButton>
-              <OptionButton v-model="license" name="license" value="商業">商業用途</OptionButton>
+              <OptionButton
+                v-model="license"
+                name="license"
+                value="商業"
+                :disabled="!selectedItem.commercial_allowed"
+                >商業用途</OptionButton
+              >
             </div>
+            <p v-if="!selectedItem.commercial_allowed" class="text-badge commercial-hint hint">
+              * 此項目不開放商用，只能選個人用途。
+            </p>
           </div>
           <div class="info-box">
             <div class="field-title">
-              <p class="text-caption-m">授權條款摘要</p>
+              <FieldLabel>授權條款摘要</FieldLabel>
               <span class="text-badge readonly-tag">唯讀</span>
             </div>
             <!-- 內容對齊 features.md 4.6 授權層級 -->
@@ -93,7 +98,7 @@
         </section>
 
         <!-- ④ 預算與時程 -->
-        <section class="card">
+        <section class="card" id="apply-step-4">
           <div class="card-heading">
             <StepNumber :number="4" />
             <h2 class="text-h3 card-title">預算與時程</h2>
@@ -127,27 +132,34 @@
               </dd>
             </div>
           </dl>
-          <!-- TODO 第 3 輪：FormInput 加數字欄＋右側 NT$、日期欄＋月曆圖示 -->
           <div class="budget-row">
-            <FormInput v-model="budget" inputmode="numeric" placeholder="例：2000"
+            <FormInput
+              type="unit"
+              v-model="budget"
+              requirement="optional"
+              inputmode="numeric"
+              :error="budgetError"
               >我的預算</FormInput
             >
-            <FormInput v-model="expectedDate" placeholder="2026 / 11 / 30">預期收稿日期</FormInput>
+            <FormInput type="date" v-model="expectedDate" requirement="optional"
+              >預期收稿日期</FormInput
+            >
           </div>
         </section>
 
         <!-- ⑤ 確認委託內容 -->
-        <section class="card">
+        <section class="card" id="apply-step-5">
           <div class="card-heading">
             <StepNumber :number="5" />
             <h2 class="text-h3 card-title">確認委託內容</h2>
           </div>
-          <!-- TODO 第 5 輪：摘要由①～④即時算，「修改」捲回該區 -->
           <ul class="overview">
             <li v-for="row in overviewRows" :key="row.title" class="overview-row">
               <span class="text-caption overview-title">{{ row.title }}</span>
               <span class="text-note hint overview-summary">{{ row.summary }}</span>
-              <button type="button" class="text-note overview-edit">修改</button>
+              <button type="button" class="text-note overview-edit" @click="scrollToStep(row.step)">
+                修改
+              </button>
             </li>
           </ul>
           <div class="agree">
@@ -214,12 +226,14 @@
 /*
 頁面：委託申請（/orders/new?item=:itemId，Figma 593:6219，features.md 4.1）
 第 1 輪（2026/12/2）：排版面，欄位綁頁面自己的 ref
-第 2 輪（2026/12/2）：項目、創作者資料改讀 fetchApplyInfo；第⑤區總覽還是假字，還沒送出
+第 2 輪（2026/12/2）：項目、創作者資料改讀 fetchApplyInfo
+第 3～5 輪（2026/12/3）：預算、日期欄；不可商用鎖「個人」；第⑤區總覽即時算。還沒送出
 流程見 docs/progress.md「委託申請頁」
 */
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import StepNumber from '@/shared/components/StepNumber.vue'
 import OptionButton from '@/shared/components/OptionButton.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import FormTextarea from '@/shared/components/FormTextarea.vue'
 import FormCheckbox from '@/shared/components/FormCheckbox.vue'
@@ -248,6 +262,10 @@ const referenceImages = ref<UploadImage[]>([])
 const license = ref<'個人' | '商業'>('個人')
 // ④ 預算與時程（選填）
 const budget = ref('')
+// 預算選填：空白不算錯；有填就要是大於 0 的整數
+const budgetError = computed(() =>
+  budget.value === '' || /^[1-9]\d*$/.test(budget.value) ? '' : '請輸入大於 0 的整數',
+)
 const expectedDate = ref('')
 // ⑤ 同意條款
 const agreed = ref(false)
@@ -256,16 +274,51 @@ const info = ref<ApplyInfo | null>(null)
 const isLoading = ref(true)
 const selectedItemId = ref('')
 
-// 第⑤區總覽：先放假字，第 5 輪改成 computed
-const overviewRows = [
-  { title: '1　委託項目與規格', summary: '頭像（肩膀以上）｜直式｜1000×1500px｜全年齡' },
-  { title: '2　需求描述', summary: '白髮雙馬尾少女，微笑看向鏡頭…｜參考圖 3 張' },
-  { title: '3　授權範圍', summary: '個人用途' },
-  {
-    title: '4　預算與時程',
-    summary: '項目價格 NT$ 1,500+｜我的預算 NT$ 2,000｜預期收稿 2026/11/30｜五點分段／訂金 30%',
-  },
-]
+// 第⑤區總覽：①～④任何一欄改變時自動重算
+const overviewRows = computed(() => {
+  const item = selectedItem.value
+  const creator = info.value?.creator
+  if (!item || !creator) return [] // 還在載入，或查無項目
+
+  // 說明最多 500 字，摘要只放前 20 字
+  const text = description.value.trim()
+  const shortText = text.length > 20 ? `${text.slice(0, 20)}...` : text
+
+  return [
+    {
+      step: 1,
+      title: '1　委託項目與規格',
+      summary: joinParts([item.title, orientation.value, customSize.value.trim(), ageRating.value]),
+    },
+    {
+      step: 2,
+      title: '2　需求描述',
+      summary: joinParts([shortText || '未填說明', `參考圖 ${referenceImages.value.length} 張`]),
+    },
+    { step: 3, title: '3　授權範圍', summary: `${license.value}用途` },
+    {
+      step: 4,
+      title: '4　預算與時程',
+      summary: joinParts([
+        `項目價格 ${formatAmount(item.price)}+`,
+        budget.value && !budgetError.value ? `我的預算 ${formatAmount(Number(budget.value))}` : '',
+        expectedDate.value ? `預期收稿 ${expectedDate.value.replaceAll('-', ' / ')}` : '',
+        item.stage_plan_pref,
+        isNoDeposit.value ? '不收訂金（一次付清）' : `訂金 ${creator.deposit_percent}`,
+      ]),
+    },
+  ]
+})
+
+// 把幾段文字用「｜」接起來，空字串（沒填的）跳過
+function joinParts(parts: string[]) {
+  return parts.filter((part) => part !== '').join('｜')
+}
+
+// 【點⑤某一列的「修改」時觸發】捲到那一區；step 是 1～4
+function scrollToStep(step: number) {
+  document.getElementById(`apply-step-${step}`)?.scrollIntoView({ behavior: 'smooth' })
+}
 
 onMounted(async () => {
   const itemUser = route.query.item
@@ -280,6 +333,10 @@ onMounted(async () => {
 const selectedItem = computed(() =>
   info.value?.items.find((item) => item.item_id === selectedItemId.value),
 )
+// 【在①換項目時觸發】換到不可商用的項目，已選的「商業」改回「個人」（features.md 4.1）
+watch(selectedItem, (item) => {
+  if (item && !item.commercial_allowed) license.value = '個人'
+})
 // 分段方案的階段順序：④和右欄共用，換項目時自動重算
 const stageText = computed(() =>
   selectedItem.value?.stage_plan_pref === '三點分段'
@@ -318,10 +375,6 @@ const isNoDeposit = computed(() => info.value?.creator.deposit_percent === '無�
   color: var(--color-text-secondary);
 }
 
-.nes-hint {
-  color: var(--color-danger);
-}
-
 // 主體：手機上下排（摘要在上），平板以上左右排；左右間距 24（Figma 593:6253）
 .apply-body {
   display: flex;
@@ -351,6 +404,7 @@ const isNoDeposit = computed(() => info.value?.creator.deposit_percent === '無�
   padding: var(--space-3);
   border-radius: var(--radius-card);
   background: var(--color-bg-card);
+  scroll-margin-top: var(--space-3); // 點「修改」捲過來時，上方留一點空隙
 
   @include bp.tablet-up {
     padding: var(--space-5);
@@ -374,18 +428,10 @@ const isNoDeposit = computed(() => info.value?.creator.deposit_percent === '無�
 .field {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-
+  gap: 4px;
   p {
     margin: 0;
   }
-}
-
-// 共用元件裡的欄位標題（自訂尺寸、補充規格說明、參考圖片…）也加粗，和上面的 .text-caption-m 一致
-// 只在這頁用 :deep 改，不動共用元件，登入、註冊、設定頁維持原樣
-.apply-form :deep(label.text-caption),
-.apply-form :deep(.title-content .label) {
-  font-weight: var(--font-weight-medium);
 }
 
 // 欄位標題列：標題＋小字（必填、唯讀標籤）並排，間距 8
@@ -607,5 +653,11 @@ dl.info-box {
   .overview-edit:hover {
     color: var(--color-text-secondary);
   }
+}
+.commercial-hint {
+  display: inline-block;
+  height: fit-content;
+  padding-left: 2px;
+  padding-top: 8px;
 }
 </style>

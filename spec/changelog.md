@@ -3,6 +3,11 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/3
+
+- 表單欄位小標（design-spec.md 3）：全站統一用 `FieldLabel`，字級從 caption 改成 small；「必填」統一用 `--color-required`（接案設定頁、委託申請頁原本各用不同顏色）。
+- 委託申請頁「我的預算」的 NT$ 放在輸入框左側（Figma 在右側），以程式為準。
+
 ## 2026/12/2
 
 - API（api.md 2.4）：定出 `GET /commission-items/{id}/apply-info`：委託申請頁一次拿創作者設定（Amilu 燈、訂金比例、修改次數）＋這位創作者的所有項目；不含收款帳戶，找不到項目回 404。

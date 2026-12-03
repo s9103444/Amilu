@@ -221,7 +221,7 @@
     <section>
       <h2>FormSelect</h2>
       <p>必填</p>
-      <FormSelect v-model="category" requirement="required" :options="CATEGORY_OPTIONS"
+      <FormSelect v-model="category" requirement="necessary" :options="CATEGORY_OPTIONS"
         >作品類型</FormSelect
       >
       <p>選填</p>

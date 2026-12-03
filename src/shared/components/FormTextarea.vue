@@ -1,15 +1,7 @@
 <template>
   <div class="field">
     <div class="title-content">
-      <div class="note">
-        <label class="text-caption" :for="inputId"><slot>標籤</slot></label>
-        <span
-          class="text-note label--hint"
-          :class="{ 'label--nes': requirement == 'necessary' }"
-          v-if="requirement"
-          >{{ defaultRequirement[requirement] }}</span
-        >
-      </div>
+      <FieldLabel :for="inputId" :requirement="requirement"><slot>標籤</slot></FieldLabel>
       <div>
         <span class="text-note note">{{ description?.length }} / {{ textLimit }}字</span>
       </div>
@@ -35,6 +27,7 @@ text-limit 是字數上限，預設 150，同時決定右上角「目前字數 /
 輸入框只能上下拉大小。
 */
 import { useId } from 'vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 
 const inputId = useId()
 const description = defineModel<string>()
@@ -47,11 +40,6 @@ withDefaults(
     textLimit: 150,
   },
 )
-
-const defaultRequirement = {
-  necessary: '必填',
-  optional: '選填',
-}
 </script>
 
 <style lang="scss" scoped>
@@ -66,20 +54,6 @@ const defaultRequirement = {
   display: flex;
   width: 100%;
   justify-content: space-between;
-}
-.note {
-  display: flex;
-  gap: 4px;
-  align-items: baseline; // 標籤和選填／必填小字對齊文字基線（同 FormInput）
-}
-label {
-  color: var(--color-text-primary);
-}
-.label--hint {
-  color: var(--color-text-secondary);
-}
-.label--nes {
-  color: var(--color-required);
 }
 
 .textarea {

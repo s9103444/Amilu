@@ -15,7 +15,7 @@
       <h2 class="text-h3 card-title">接案狀態</h2>
       <div class="field">
         <div class="field-title">
-          <p class="text-caption">創作者商店狀態</p>
+          <FieldLabel>創作者商店狀態</FieldLabel>
           <p class="text-note hint">唯讀，由系統依開通申請判斷</p>
         </div>
         <span class="text-small store-status">已開通</span>
@@ -23,7 +23,7 @@
       <hr class="divider" />
       <!-- Amilu 燈：手動開關；第 3 輪儲存時，有改才另外打 PATCH /me/creator-settings/amilu-light（features.md 3.5） -->
       <div class="field">
-        <p class="text-caption">Amilu 燈</p>
+        <FieldLabel>Amilu 燈</FieldLabel>
         <div class="options">
           <OptionButton v-model="lightStatus" name="light" value="開放">開放</OptionButton>
           <OptionButton v-model="lightStatus" name="light" value="暫停">暫停</OptionButton>
@@ -36,10 +36,7 @@
       <h2 class="text-h3 card-title">收款與委託條件</h2>
       <!-- 收款帳戶：銀行代碼、帳號、戶名，字數上限對齊 CREATOR_PROFILE 欄位長度 -->
       <div class="field">
-        <div class="field-title">
-          <p class="text-caption">收款帳戶</p>
-          <p class="text-note required">必填</p>
-        </div>
+        <FieldLabel requirement="necessary">收款帳戶</FieldLabel>
         <div class="payout-row">
           <FormInput
             v-model="bankCode"
@@ -69,7 +66,7 @@
       <hr class="divider" />
       <!-- 訂金比例：三選一；說明前面有 info 圖示 -->
       <div class="field">
-        <p class="text-caption">訂金比例</p>
+        <FieldLabel>訂金比例</FieldLabel>
         <div class="options">
           <OptionButton v-model="depositPercent" name="deposit" value="30%">30%</OptionButton>
           <OptionButton v-model="depositPercent" name="deposit" value="50%">50%</OptionButton>
@@ -90,10 +87,7 @@
       <hr class="divider" />
       <!-- 修改次數：輸入框沒有標籤，旁邊接「次」 -->
       <div class="field">
-        <div class="field-title">
-          <p class="text-caption">修改次數</p>
-          <p class="text-note required">必填</p>
-        </div>
+        <FieldLabel requirement="necessary">修改次數</FieldLabel>
         <div class="revision-row">
           <FormInput
             v-model="revisionCount"
@@ -134,6 +128,7 @@ import InfoBox from '@/shared/components/InfoBox.vue'
 import Button from '@/shared/components/Button.vue'
 import type { LightStatus, DepositPercent } from '@/features/profile/types'
 import OptionButton from '@/shared/components/OptionButton.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import SavedToast from '@/shared/components/SavedToast.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -311,11 +306,6 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1);
-}
-
-// 「（必填）」：比標題小一階，但維持主要文字色（和灰字的「唯讀…」提示區分）
-.required {
-  color: var(--color-button-secondary);
 }
 
 // 「已開通」小標籤：淺綠底膠囊（Figma 553:2399）

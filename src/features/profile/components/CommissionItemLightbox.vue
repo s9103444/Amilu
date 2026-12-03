@@ -25,10 +25,7 @@
       >
       <!-- 是否可商用：兩顆單選（同 CreatorSettingsPage 的 Amilu 燈）；被選那顆的 value 存進 commercial -->
       <div class="field">
-        <div class="field-title">
-          <span class="text-caption">是否可商用</span>
-          <span class="text-note required">必填</span>
-        </div>
+        <FieldLabel requirement="necessary">是否可商用</FieldLabel>
         <div class="options">
           <OptionButton v-model="commercial" name="commercial" value="true">開放商用</OptionButton>
           <OptionButton v-model="commercial" name="commercial" value="false"
@@ -41,10 +38,7 @@
       </div>
       <!-- 分段方案：value 直接是 stage_plan_pref 的資料值；畫面照 spec 寫三點分段（Figma 的「單段」待同步，data-model.md 第 6 節第 16 項） -->
       <div class="field">
-        <div class="field-title">
-          <span class="text-caption">分段方案</span>
-          <span class="text-note required">必填</span>
-        </div>
+        <FieldLabel requirement="necessary">分段方案</FieldLabel>
         <div class="options">
           <OptionButton v-model="stagePlan" name="stagePlan" value="三點分段"
             >三點分段（草稿 &gt; 精稿 &gt; 完稿）</OptionButton
@@ -88,6 +82,7 @@ itemId：要編輯的項目 id；不傳＝新增
 import { computed, onMounted, ref } from 'vue'
 import Lightbox from '@/shared/components/Lightbox.vue'
 import Button from '@/shared/components/Button.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import FormTextarea from '@/shared/components/FormTextarea.vue'
 import ImageUploadGrid from '@/shared/components/ImageUploadGrid.vue'
@@ -232,16 +227,6 @@ async function onSubmit() {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-// 標題＋「必填」：字級不同，對齊文字基線（同 FormInput）
-.field-title {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-// 「必填」顏色同 FormInput、FormTextarea、ImageUploadGrid
-.required {
-  color: var(--color-required);
 }
 // 選項：一行放不下就換行（五點分段那顆很長，窄的時候會掉到第二行）
 .options {

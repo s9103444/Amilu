@@ -74,6 +74,7 @@ Figma variable collection「Amilu｜色彩」，共 14 色，分灰階、底色�
 - Figma text style 前綴 `Amilu/`，字級綁定「Amilu｜字級」variable，有三個 mode：**Desktop 1440**、**Tablet 768**、**Mobile 375**。
 - 程式裡用 `.text-*` class，`Amilu/Body-L` ＝ `.text-body-l`；大小讀 `--fs-*`，隨斷點自動切換。行高用百分比、跟著字級縮放，定義在 `_typography.scss`。
 - 每個 `.text-*` 都有 `-m` 版本（例：`.text-h3-m`）：字級、行高相同，字重改 Medium（2026/12/2）。
+- **表單欄位小標**一律用 `shared/components/FieldLabel.vue`（`text-small`，旁邊接「必填／選填」小字），頁面不自己寫字級和顏色（2026/12/3）。
 
 | Style             | 用途                    |
 | ----------------- | ----------------------- |

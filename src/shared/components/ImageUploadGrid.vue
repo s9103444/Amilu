@@ -2,12 +2,8 @@
   <div class="image-upload-grid">
     <!-- 標題列：左邊標題＋必填，右邊目前張數／上限（結構同 FormTextarea） -->
     <div class="title-content">
-      <div class="note">
-        <span class="text-caption label">{{ label }}</span>
-        <!-- optional 傳 true 時顯示「選填」（委託申請的參考圖），預設「必填」（上傳燈箱） -->
-        <span v-if="optional" class="text-note label--opt">選填</span>
-        <span v-else class="text-note label--nes">必填</span>
-      </div>
+      <!-- optional 傳 true 時顯示「選填」（委託申請的參考圖），預設「必填」（上傳燈箱） -->
+      <FieldLabel :requirement="optional ? 'optional' : 'necessary'">{{ label }}</FieldLabel>
       <span class="text-note count">{{ images.length }} / {{ max }} 張</span>
     </div>
     <!-- 原生選檔框藏起來，點「新增圖片」時用程式代按它（同 ProfileSettingsPage 的大頭照） -->
@@ -56,6 +52,7 @@ optional：標題旁改顯示「選填」；cover：第一張要不要標「封�
 import { useTemplateRef, ref, onUnmounted } from 'vue'
 import emblaCarouselVue from 'embla-carousel-vue'
 import WheelGesturesPlugin from 'embla-carousel-wheel-gestures'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import ImageUploadSlot from '@/shared/components/ImageUploadSlot.vue'
 import type { UploadImage } from '@/shared/types/upload'
 
@@ -131,20 +128,6 @@ onUnmounted(() => {
 .title-content {
   display: flex;
   justify-content: space-between;
-}
-.note {
-  display: flex;
-  gap: 4px;
-  align-items: baseline; // 標題和「必填」小字對齊文字基線
-}
-.label {
-  color: var(--color-text-primary);
-}
-.label--nes {
-  color: var(--color-required);
-}
-.label--opt {
-  color: var(--color-text-secondary);
 }
 .count {
   color: var(--color-text-secondary);
