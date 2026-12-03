@@ -208,13 +208,12 @@
         <hr class="divider" />
         <div class="progress">
           <p class="text-small hint">填寫進度</p>
-          <!-- TODO 之後的輪次：reached 改成依捲動位置偵測 -->
           <ApplyStepItem
             v-for="(title, index) in STEP_TITLES"
             :key="title"
             :number="index + 1"
             :title="title"
-            :reached="index === 0"
+            :reached="index + 1 <= currentStep"
           />
         </div>
       </aside>
@@ -227,10 +226,11 @@
 頁面：委託申請（/orders/new?item=:itemId，Figma 593:6219，features.md 4.1）
 第 1 輪（2026/12/2）：排版面，欄位綁頁面自己的 ref
 第 2 輪（2026/12/2）：項目、創作者資料改讀 fetchApplyInfo
-第 3～5 輪（2026/12/3）：預算、日期欄；不可商用鎖「個人」；第⑤區總覽即時算。還沒送出
+第 3～5 輪（2026/12/3）：預算、日期欄；不可商用鎖「個人」；第⑤區總覽即時算
+第 6 輪（2026/12/3）：右欄填寫進度依捲動位置變化。還沒送出
 流程見 docs/progress.md「委託申請頁」
 */
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, nextTick, onUnmounted } from 'vue'
 import StepNumber from '@/shared/components/StepNumber.vue'
 import OptionButton from '@/shared/components/OptionButton.vue'
 import FieldLabel from '@/shared/components/FieldLabel.vue'
@@ -320,13 +320,35 @@ function scrollToStep(step: number) {
   document.getElementById(`apply-step-${step}`)?.scrollIntoView({ behavior: 'smooth' })
 }
 
+// 右欄填寫進度：目前捲到第幾區（1～5）
+const currentStep = ref(1)
+
+// 【捲動時、資料載入完時觸發】區塊頂端到視窗高度一半就算捲到，編號最大的那個是目前的區塊
+function updateCurrentStep() {
+  const middle = window.innerHeight / 2
+  let step = 1
+  STEP_TITLES.forEach((_, index) => {
+    const section = document.getElementById(`apply-step-${index + 1}`)
+    if (section && section.getBoundingClientRect().top <= middle) step = index + 1
+  })
+  currentStep.value = step
+}
+
 onMounted(async () => {
+  window.addEventListener('scroll', updateCurrentStep, { passive: true })
   const itemUser = route.query.item
   if (typeof itemUser === 'string') {
     info.value = await fetchApplyInfo(itemUser)
     selectedItemId.value = itemUser
   }
   isLoading.value = false
+  await nextTick() // 等五個區塊真的畫到畫面上，才量得到位置
+  updateCurrentStep()
+})
+
+// 【離開頁面時觸發】停止聽捲動，不然到別頁捲動還會一直呼叫
+onUnmounted(() => {
+  window.removeEventListener('scroll', updateCurrentStep)
 })
 
 // 目前選中的那一筆項目：info 抓到資料、或在①換項目（selectedItemId 變）時自動重算；找不到是 undefined
@@ -598,6 +620,8 @@ dl.info-box {
   padding: var(--space-3);
 
   @include bp.tablet-up {
+    position: sticky;
+    top: 20px;
     order: 0;
     flex-shrink: 0;
     width: 300px;
