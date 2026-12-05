@@ -10,10 +10,11 @@
 
 ## 目前在做
 
-拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入已接假資料，註冊送出還沒做。
+**委託申請頁**：第 0～7 輪程式完成（2026/12/3，第 7 輪待瀏覽器確認），下一步第 8 輪（ACC-06 手機驗證暫存），見下方「委託申請頁」。
+拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
-開通創作者模式：`/me/activate` 第 1、2 輪完成（2026/11/27）；接案設定頁改成沒開通也能填（2026/11/29，第 3 輪的前置），見下方「開通創作者模式」；下一步是**第 3 輪：三顆步驟按鈕**。
-下一步：路由守衛（沒登入進 `/me/*` 導回登入頁）；作品展示燈箱、委託商店燈箱（見下方「預定」）；首頁作品牆還欠**瀏覽器確認**篩選與混排、Amilu 燈過濾。
+開通創作者模式：第 1～5 輪完成並經瀏覽器確認（2026/11/30），含手機驗證頁，見下方「開通創作者模式」。
+下一步：作品展示燈箱、委託商店燈箱（見下方「預定」）；首頁作品牆還欠**瀏覽器確認**篩選與混排、Amilu 燈過濾。
 
 - 分支：在 `timmi` 上開發，最新 commit 見 `git log`。
 - 分工：Opus（主對話）討論結構、寫交辦單；Sonnet 子代理 `implementer`（`~/.claude/agents/implementer.md`，2026/11/13 建立）照交辦單實作，回報後由主對話看 diff、跑 type-check。
@@ -81,7 +82,7 @@
 - ℹ️ 字級、間距、`min-width: 375px` 是彥廷刻意調整，和 Figma 不同屬正常，之後統一做視覺微調
 - ✅ 前端欄位檢查：必填、兩次密碼一致、勾同意條款（2dd7f7a）
 - ✅ 登入送出（2026/11/16）：`account/api.ts` 的 `login()` 比對 `mocks/user.ts`（email＋密碼，假資料密碼放明碼），成功 `auth.loginAs` 回首頁、失敗顯示「Email 或密碼錯誤」；測試帳號密碼都是 `demo1234`
-- ⬜ 註冊送出：呼叫註冊 API，帳號 ID 重複由後端回錯（acceptance ACC-01）
+- ✅ 註冊送出（2026/12/1）：`account/api.ts` 的 `register()`（假 `POST /auth/register`，api.md 2.1）查 ID／email 重複回 `'id_taken'`／`'email_taken'`，成功 push 進 `MOCK_USERS` 回 `null`；頁面重複時錯誤掛在該欄，成功 `auth.loginAs` 回首頁；⬜ 瀏覽器確認
 - ℹ️ 重新整理會變回未登入：登入狀態只存在 Pinia，等後端給 token 再處理
 - ⬜ `/register/google` Google 補填資料頁（features.md 1.1、ACC-03、ACC-04）
 
@@ -104,7 +105,7 @@
   - 共用元件：`Lightbox` 加 `size="sm"`（寬 560、高度跟內容）；`Button` 加 `variant="danger"`（實心橘）
   - spec：features.md 3.1、acceptance CTR-02 改兩層流程；structure.md 2.2 例外補 `logOut()`（只限刪除帳號後）
   - ⬜ 「前往約稿管理」還沒接（`/me/orders` 已有，下一步接 `router.push('/me/orders')`）；假資料不會真的改 `account_status`
-- ⬜ 沒登入進 `/me/*` 導回登入頁（路由守衛）
+- ✅ 路由守衛（2026/12/1）：🔒 路由貼 `meta.requiresAuth`，`router/index.ts` 的 `beforeEach` 沒登入導到 `/login?redirect=原網址`，登入頁登入後導回；個人選單「登出」接上（登出→關選單→回首頁）；✅ 瀏覽器確認
 
 ## 約稿管理（2026/11/18 開始）
 
@@ -166,19 +167,65 @@
 
 - ✅ 第 1 輪 頁面骨架：`profile/pages/ActivationPage.vue`＋路由 `me/activate`；麵包屑、`InfoBox`、`ActivationSteps`、底部「還有 N 個步驟未完成」＋「確認開通」（`remainingCount` 算，未完成就反灰）；版心同接案設定頁
 - ✅ 第 2 輪 接 API：`CreatorOnboarding`＋`fetchCreatorOnboarding()`（假 `GET /me/creator-onboarding`，回應形狀定進 api.md 2.3）；Step1 讀 `phone_verified`、Step2 看有沒有 `CREATOR_PROFILE`、Step3 看有沒有自己的可委託項目；手機號碼遮成 `0912-***-678`；⬜ 瀏覽器確認（切 im_temp_id／painter_01／a_very_long… 三個身份）
-- ⬜ 第 3 輪 三顆步驟按鈕（`@action` 依 key）：Step3 開 `CommissionItemLightbox`，存好重抓；Step1 去手機驗證頁（還沒做）；Step2 去接案設定（存好回清單：按鈕帶 `?from=activate`，還沒做）
-  - ✅ 前置（2026/11/29）：接案設定頁沒開通也能填（spec 3.5 改寫＋changelog）：拿掉 EmptyState、「接案狀態」卡片（開通狀態＋燈）限已開通；`isDirty` 沒設定時回 true；燈舊值預設「開放」；`updateCreatorSettings` 第一次填就新建一筆 push 進 `MOCK_CREATOR_PROFILES`；⬜ 瀏覽器確認（第 1～3、5 項：空白表單、紅字、儲存、已開通者不變）
-  - ℹ️ Step2 打勾現在測不到：app 裡還沒有連結進 `/me/activate`，網址列輸入會整頁重載、push 的資料消失。等第 3 輪 Step2 按鈕做好，走「開通頁 → 接案設定 → 存好回開通頁」再測
-- ⬜ 第 4 輪 確認開通：假 `POST /me/creator-onboarding/confirm`，`store_approved` 設 true → 換到 `/me/activate/done`
-- ⬜ 第 5 輪 開通成功頁 `/me/activate/done`（按鈕：前往接案設定、前往個人專頁）；接上各處「前往開通」（約稿管理空狀態、接案設定 EmptyState、header 上傳未開通）
+- ✅ 第 3 輪 三顆步驟按鈕（2026/11/30）：`handleStepAction` 依 key 分流；Step3 開 `CommissionItemLightbox`，存好重抓（`loadOnboarding` 抽出來給 onMounted 和燈箱共用）；Step2 帶 `?from=activate` 去接案設定，存好 push 回來；Step1 去 `/verify-phone?from=activate`
+  - ✅ 前置（2026/11/29）：接案設定頁沒開通也能填
+  - ✅ 入口：個人選單「開通創作者模式」、約稿管理空狀態「前往開通」
+  - ✅ 手機驗證頁 `account/pages/VerifyPhonePage.vue`（照 Figma 套 Default，`accountDefaultRoutes`）：`sendPhoneCode`／`confirmPhoneCode`（模擬碼存在 api.ts 最外層變數）、倒數 60 秒、成功 `updateCurrentUser` 寫回號碼與 `phone_verified`；spec 1.2、api.md 2.1、structure.md 3.5 已改
+- ✅ 第 4 輪 確認開通（2026/11/30）：`confirmCreatorOnboarding()` 重用 `fetchCreatorOnboarding` 重新檢查三步驟，通過才把 `store_approved` 設 true；api.md 2.3 定出回應（200／409）
+- ✅ 第 5 輪（2026/11/30）：`useAuthStore` 加 `isCreator`（loginAs 時讀）＋`markCreator()`（structure.md 2.2 例外）；開通成功頁 `ActivationDonePage.vue`（`/me/activate/done`，沒開通導回開通頁）；header 上傳「委託項目」未開通導去開通；已開通藏起選單開通按鈕、進 `/me/activate` 導到接案設定
+  - ✅ 瀏覽器確認（2026/11/30）：用 `a_very_long_account_id_for_test` 從選單走完三步驟 → 確認開通 → 成功頁兩顆按鈕；`im_temp_id` 選單沒有開通按鈕、上傳委託項目開燈箱
+  - ℹ️ 開通成功頁勾勾顏色用 `--color-icon-secondary`（Figma 是更淺的灰，沒有對應 token）；重新整理後 isCreator 回到假資料原值，等後端
+  - ℹ️ 接案設定頁的「前往開通」已不存在（11/29 改成沒開通也能填），不用接
 - 待改 spec：structure.md 3.5 寫這頁有「左側選單」，Figma 與接案設定頁都沒有，先照 Figma
+
+## 委託申請頁（2026/12/2 開始，`/orders/new?item=:itemId` 🔒，Figma 593:6219，features.md 4.1）
+
+Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605:8294`；項目展開 `593:6592`／`603:7701`／`605:8550`；第一次送出的手機驗證 `593:6800`。乙方報價在右邊一欄（`596:6687` 起），之後再做。
+
+**已決定（2026/12/2）**
+
+1. ✅ 自訂尺寸、年齡分級**要做**（照 features.md 4.1，Figma 第①區沒畫）。✅ FigJam 的 ORDER 已有 `canvas_orientation`、`custom_size`、`age_rating`、`spec_note`、`license_level`、`budget`、`expected_date`，不用新增欄位（2026/12/3 確認）
+3. ✅ 第 1 輪 版面（2026/12/2）：路由 `orders/new`＋`order/pages/OrderApplyPage.vue`；五區卡片、右欄摘要（手機排在表單上面）、現成元件都放好，欄位綁頁面 ref；資料是假字，頁面裡標了各輪 TODO。`ImageUploadGrid` 加 `optional`（顯示選填）、`cover`（第一張要不要標封面）兩個選填 prop，燈箱照舊；✅ 瀏覽器確認
+4. ✅ 第 2 輪 接資料（2026/12/2）：`order/api.ts` 的 `fetchApplyInfo`（假資料）、`ApplyInfo`／`ApplyItem` 型別；`CommissionItemSelect` 改成 `items`＋v-model；①④區和右欄讀真資料，換項目會跟著變，載入中／查無項目都有畫面；type-check 通過、✅ 瀏覽器確認。⑤總覽（`overviewRows`）還是假字，等總覽那輪換成 computed
+5. ✅ 第 3 輪 `FormInput`（2026/12/3）：`type="unit"`（左側 NT$）、`type="date"`（原生日期欄＋月曆圖示，點整個框開選單）；預算有填要是大於 0 的整數；✅ 瀏覽器確認
+   - 欄位小標集中到新元件 `shared/components/FieldLabel.vue`（一律 `text-small`＋必填／選填），`FormInput`、`FormTextarea`、`FormSelect`、`ImageUploadGrid` 和接案設定頁、個人資料頁、委託項目燈箱都改用它
+6. ✅ 第 4 輪 不可商用鎖「個人」（2026/12/3）：`OptionButton` 加 `disabled`；換到不可商用的項目時，已選的「商業」改回「個人」；✅ 瀏覽器確認
+7. ✅ 第 5 輪 ⑤總覽（2026/12/3）：`overviewRows` 改成 computed，「修改」捲回該區（區塊 id `apply-step-1`～`5`）；選填沒填的不顯示，說明沒填顯示「未填說明」、超過 20 字截斷；✅ 瀏覽器確認
+8. ✅ 第 6 輪 右欄填寫進度（2026/12/3）：`updateCurrentStep` 聽 `scroll`，區塊頂端到視窗高度一半就算捲到，往回捲會變回灰色；平板以上右欄 `position: sticky`；手機右欄在表單上面，捲下去看不到進度，先不處理；✅ 瀏覽器確認
+9. 🔄 第 7 輪 送出申請＋接入口（2026/12/3，程式完成、type-check 通過，⬜ 待瀏覽器確認）：`order/types.ts` 的 `NewOrder`／`CreateOrderResult`；`order/api.ts` 的 `createOrder`（假 `POST /orders`，api.md 2.4）；頁面 `canSubmit`、`onSubmit`（`confirm` → 送出 → `/me/orders`，失敗在按鈕下方顯示原因）；`CommissionShopLightbox` 的 `goApply` 帶選中的項目，沒選就帶第一個
+   - 假資料只存約稿管理用得到的欄位；規格、參考圖等做委託詳情頁時再補。重新整理後新案件會消失
+   - 委託詳情頁還沒有路由，送出後先去約稿管理；做好後改用回傳的 `order_id` 跳過去
+10. ⬜ 第 8 輪 ACC-06 手機驗證暫存（這頁最後一輪，features.md 1.2）。現況：沒驗證手機也能送出。做法是建議，開始前再確認：
+    - `createOrder` 加檢查：`phone_verified` 是 false 就擋下
+    - 按「我要委託」並確認後，沒驗證 → 把填好的內容暫存 → 去 `/verify-phone`，帶 `?from=order` 和項目 ID
+    - 暫存放 `order` 的 Pinia store（記憶體）：參考圖是 `File`，不能直接存進 sessionStorage；重新整理會消失
+    - `VerifyPhonePage` 的 `backTo` 加 `from=order` → 回申請頁（目前只認 `activate`，其他都回首頁）
+    - 回到申請頁：有暫存就填回表單；已驗證 → 直接送出，不再跳 `confirm`；按「返回」沒驗證 → 留在表單，內容還在
+    - 送出成功後清掉暫存；換帳號、換項目進來時不能用到舊的暫存
+2. ✅ 第 0 輪 搬元件：`ImageUploadGrid`、`UserInfoBar`、`OpenStatusTag` 搬到 `shared/components/`，`UploadImage` 型別搬到 `shared/types/upload.ts`；type-check 通過
+
+**元件盤點（2026/12/1，對照 Figma 圖層）**
+
+- ✅ 直接用：`StepNumber`（步驟編號）、`OptionButton`（畫布方向、授權層級）、`FormTextarea`（補充說明，要確認有沒有「38 / 500 字」計數）、`FormCheckbox`（同意條款）、`Button`（我要委託）、`order/ApplyStepItem`（右欄填寫進度）
+- 🔧 要先改：
+  - ✅ `order/CommissionItemSelect`：改成頁面傳入這位創作者的項目，v-model 回傳選中的 item_id（第 2 輪）
+  - ✅ `FormInput`：NT$ 單位欄（我的預算）、日期欄＋月曆圖示（預期收稿日期）（第 3 輪）
+- 🆕 頁面裡直接寫（只有這頁用）：「唯讀」小標籤、授權條款摘要框、項目資訊三列（可參考 `order/AmountRow`）、第⑤區總覽列（區塊名＋摘要＋「修改」）、右欄委託項目摘要
+
+**頁面流程**
+
+1. 進入：委託商店燈箱點「我要委託」→ `/orders/new?item=項目ID`（`goApply`，第 7 輪接上）；沒登入由路由守衛先導去登入
+2. 載入：從網址拿項目 ID → 拿項目、創作者設定（訂金比例、分段方案、修改次數）、同一創作者的其他項目（給「更換項目」）
+3. 填寫中連動：換項目 → ①④區和右欄跟著換；項目不可商用 → ③只能選個人；⑤總覽由①～④即時算，「修改」捲回該區；捲動時右欄進度亮起
+4. 按「我要委託」：檢查（必填只有授權層級、同意條款）→ 瀏覽器 `confirm` → 自己的項目擋下（ACC-07）→ 沒手機驗證先去 `/verify-phone`，驗證完**直接送出不用重填**（ACC-06）→ 建立訂單「待乙方報價」並複製契約快照（標題、說明、圖片、訂金比例、修改次數、分段方案）→ 前往委託詳情頁
+5. 最難是 ACC-06：離開去驗證時要暫存填好的內容，建議放最後一輪
 
 ## 預定
 
 - ✅ header 上傳圖示打開上傳選單（`UploadMenu`，2026/11/16）：一般貼文／委託項目，和頭像選單共用 `UPLOAD_ITEMS`；點選項目前只關選單，等上傳頁路由
 
 - 🟡 作品展示燈箱（features.md 2.5，`WorkLightbox`）：已接首頁卡片，待瀏覽器確認；還沒做「我要委託」、點頭像看完整專頁
-- 🟡 委託商店燈箱（features.md 2.6，`CommissionShopLightbox`）：已接首頁可委託卡片與作品燈箱的「查看可委託項目」，待瀏覽器確認；「我要委託」等申請頁路由
+- 🟡 委託商店燈箱（features.md 2.6，`CommissionShopLightbox`）：已接首頁可委託卡片與作品燈箱的「查看可委託項目」，待瀏覽器確認；「我要委託」已接申請頁（2026/12/3）
 - 燈箱共用：外框 `shared/components/Lightbox.vue`（黑底、✕、Esc、背景不捲動）、左右版型 `explore/components/LightboxLayout.vue`；手機版上圖下文是前端自訂（Figma 只有桌機）
 - 燈箱圖片捲動方向（2026/11/16 彥廷決定）：手機**橫向**左右滑、對齊左緣；平板以上垂直、捲軸放左側。spec 2.5 與 changelog 已同步
 - mock 補了 `USER.bio`、`mocks/creatorProfile.ts`（`light_status`、`store_approved`）、w_001／w_003 多張圖

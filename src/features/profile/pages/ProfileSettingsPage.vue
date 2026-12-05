@@ -9,7 +9,7 @@
     <!-- 【流程③：按「儲存變更」或在輸入框按 Enter】觸發 handleSave -->
     <form class="card" novalidate @submit.prevent="handleSave">
       <div class="avatar-field">
-        <p class="text-caption">大頭照</p>
+        <FieldLabel>大頭照</FieldLabel>
         <!-- 原生選檔框藏起來，點大頭照方塊或「更換大頭貼」時用程式代按它（同 ChatRoom） -->
         <!-- 【流程④-2：選好檔案時】觸發 onPickAvatar -->
         <input
@@ -71,6 +71,7 @@ import { computed, ref, reactive, onUnmounted, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/account/store'
 import AvatarUpload from '@/shared/components/AvatarUpload.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import FormTextarea from '@/shared/components/FormTextarea.vue'
 import Button from '@/shared/components/Button.vue'

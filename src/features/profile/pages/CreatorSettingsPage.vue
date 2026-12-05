@@ -15,7 +15,7 @@
       <h2 class="text-h3 card-title">接案狀態</h2>
       <div class="field">
         <div class="field-title">
-          <p class="text-caption">創作者商店狀態</p>
+          <FieldLabel>創作者商店狀態</FieldLabel>
           <p class="text-note hint">唯讀，由系統依開通申請判斷</p>
         </div>
         <span class="text-small store-status">已開通</span>
@@ -23,7 +23,7 @@
       <hr class="divider" />
       <!-- Amilu 燈：手動開關；第 3 輪儲存時，有改才另外打 PATCH /me/creator-settings/amilu-light（features.md 3.5） -->
       <div class="field">
-        <p class="text-caption">Amilu 燈</p>
+        <FieldLabel>Amilu 燈</FieldLabel>
         <div class="options">
           <OptionButton v-model="lightStatus" name="light" value="開放">開放</OptionButton>
           <OptionButton v-model="lightStatus" name="light" value="暫停">暫停</OptionButton>
@@ -36,10 +36,7 @@
       <h2 class="text-h3 card-title">收款與委託條件</h2>
       <!-- 收款帳戶：銀行代碼、帳號、戶名，字數上限對齊 CREATOR_PROFILE 欄位長度 -->
       <div class="field">
-        <div class="field-title">
-          <p class="text-caption">收款帳戶</p>
-          <p class="text-note required">必填</p>
-        </div>
+        <FieldLabel requirement="necessary">收款帳戶</FieldLabel>
         <div class="payout-row">
           <FormInput
             v-model="bankCode"
@@ -69,7 +66,7 @@
       <hr class="divider" />
       <!-- 訂金比例：三選一；說明前面有 info 圖示 -->
       <div class="field">
-        <p class="text-caption">訂金比例</p>
+        <FieldLabel>訂金比例</FieldLabel>
         <div class="options">
           <OptionButton v-model="depositPercent" name="deposit" value="30%">30%</OptionButton>
           <OptionButton v-model="depositPercent" name="deposit" value="50%">50%</OptionButton>
@@ -90,10 +87,7 @@
       <hr class="divider" />
       <!-- 修改次數：輸入框沒有標籤，旁邊接「次」 -->
       <div class="field">
-        <div class="field-title">
-          <p class="text-caption">修改次數</p>
-          <p class="text-note required">必填</p>
-        </div>
+        <FieldLabel requirement="necessary">修改次數</FieldLabel>
         <div class="revision-row">
           <FormInput
             v-model="revisionCount"
@@ -134,8 +128,10 @@ import InfoBox from '@/shared/components/InfoBox.vue'
 import Button from '@/shared/components/Button.vue'
 import type { LightStatus, DepositPercent } from '@/features/profile/types'
 import OptionButton from '@/shared/components/OptionButton.vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import SavedToast from '@/shared/components/SavedToast.vue'
+import { useRoute, useRouter } from 'vue-router'
 /*
 頁面：接案設定（/me/settings，Figma 1053:14412，features.md 3.5）
 */
@@ -154,6 +150,8 @@ const revisionCount = ref('') // 輸入框的值一律是字串，第 3 輪送�
 const errors = reactive({ bankCode: '', accountNo: '', accountName: '', revisionCount: '' })
 const showSaved = ref(false) // 「已儲存變更」提示要不要顯示
 let savedTimer: ReturnType<typeof setTimeout> | undefined // 提示的計時器，連按儲存時要先取消上一個
+const route = useRoute()
+const router = useRouter()
 
 // 【流程②：拿到設定後、按「取消變更」時觸發】草稿還原成後端的值
 function resetDrafts() {
@@ -217,6 +215,12 @@ async function handleSave() {
   // ④ 寫回：saved 沒有燈，用 light 補上；再把草稿換成存好的值，isDirty 變回 false，儲存鈕變灰
   settings.value = { ...saved, light_status: light }
   resetDrafts()
+
+  // ⑤ 從開通頁來的（網址帶 ?from=activate）：存好直接回開通頁，提示不用顯示（頁面馬上離開，看不到）
+  if (route.query.from === 'activate') {
+    router.push('/me/activate')
+    return
+  }
 
   // 顯示提示 2 秒：先取消上一次的計時器，連按兩次時第二次才會完整顯示 2 秒
 
@@ -304,11 +308,6 @@ onUnmounted(() => {
   gap: var(--space-1);
 }
 
-// 「（必填）」：比標題小一階，但維持主要文字色（和灰字的「唯讀…」提示區分）
-.required {
-  color: var(--color-button-secondary);
-}
-
 // 「已開通」小標籤：淺綠底膠囊（Figma 553:2399）
 .store-status {
   align-self: flex-start;
@@ -342,7 +341,7 @@ onUnmounted(() => {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 收款帳戶三欄：手機上下排；平板以上並排，銀行代碼 180、帳號撐滿、戶名 240（Figma 553:2418）

@@ -3,6 +3,7 @@
 import { useAuthStore } from '@/features/account/store'
 import { MOCK_ORDER_IN_PROGRESS, MOCK_ORDER_THREE_STAGE, MOCK_ORDER_COMPLETED } from '@/mocks/order'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
+import { MOCK_USERS } from '@/mocks/user'
 import type {
   CreatorSettings,
   LightStatus,
@@ -40,10 +41,16 @@ export type ProfileResult = {
 
 // 【流程③-1：ProfileSettingsPage 檢查暱稱通過後呼叫】回傳後端存好的值
 // 假資料：暱稱、簡介原樣回傳；有新大頭照就用 createObjectURL 產生網址，假裝是後端存好的位置（重新整理後失效）
+// 並寫回 MOCK_USERS 裡登入者那一列（模擬後端存進資料庫），個人專頁的 fetchAuthor 才讀得到新值
 export async function updateProfile(changes: ProfileChanges): Promise<ProfileResult> {
   const result: ProfileResult = { nickname: changes.nickname, bio: changes.bio }
   if (changes.avatar) {
     result.avatar_url = URL.createObjectURL(changes.avatar)
+  }
+  // 找不到人（沒登入）就不寫回；設定頁有路由守衛，正常不會發生
+  const userProfile = MOCK_USERS.find((row) => row.id === useAuthStore().currentUser?.id)
+  if (userProfile) {
+    Object.assign(userProfile, result) // 沒換大頭照時 result 沒有 avatar_url，舊的不會被蓋掉
   }
   return result
 }
@@ -351,4 +358,20 @@ export async function fetchCreatorOnboarding(): Promise<CreatorOnboarding | null
     settings_done: settingDone,
     has_commission_item: hasCommissionItem,
   }
+}
+
+// 【開通頁按「確認開通」時呼叫】模擬 POST /me/creator-onboarding/confirm（api.md 2.3）
+// 後端重新檢查三步驟（前端反灰只是提示）：全部完成才把 store_approved 設為 true 並回 true；沒完成回 false（真後端是 409），不改資料
+export async function confirmCreatorOnboarding(): Promise<boolean> {
+  const user = useAuthStore().currentUser
+  // 重用 fetchCreatorOnboarding 的三個條件，規則只寫一處
+  const status = await fetchCreatorOnboarding()
+  if (status === null) return false // 沒登入
+  if (!status.phone_verified || !status.settings_done || !status.has_commission_item) return false
+
+  // find 回傳的是陣列裡那一筆物件本身，直接改欄位，假資料就真的改到了
+  const profile = MOCK_CREATOR_PROFILES.find((row) => row.user_id === user?.id)
+  if (!profile) return false // 上面檢查過 settings_done 一定找得到，這行是給 TS 看的
+  profile.store_approved = true
+  return true
 }

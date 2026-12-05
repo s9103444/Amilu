@@ -8,7 +8,7 @@
 /*
 元件名稱：接案狀態標籤（作者旁，依 Amilu 燈顯示）
 範例：
-使用前先 import：import OpenStatusTag from '@/features/explore/components/OpenStatusTag.vue'
+使用前先 import：import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 <OpenStatusTag :open="true" /> ---> 接案中（橘框橘字）
 <OpenStatusTag :open="false" /> ---> 暫不接案（灰框灰字）
 Amilu 燈是衍生值，由外面算好再傳 open，這裡不存、不判斷

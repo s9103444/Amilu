@@ -14,10 +14,6 @@ export type CreatorSettings = {
   store_approved: boolean // 是否已開通創作者商店（唯讀，系統判斷）
 }
 
-// 上傳燈箱的一張圖：file 送出用、url 預覽用
-// 新選的圖：file 是使用者電腦裡的檔案、url 是 blob: 暫時網址；編輯時帶入的舊圖：已經在伺服器上，file 是 null、url 是一般網址
-export type UploadImage = { file: File | null; url: string }
-
 // 編輯一般作品時，燈箱要填回表單的原內容（fetchWorkForEdit 回傳）
 // 欄位名稱沿用 WORK（data-model.md）；類型、用途沒選是 null，燈箱填回時轉成 ''
 export type WorkEditData = {

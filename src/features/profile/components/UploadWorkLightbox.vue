@@ -43,9 +43,9 @@ import Lightbox from '@/shared/components/Lightbox.vue'
 import Button from '@/shared/components/Button.vue'
 import FormInput from '@/shared/components/FormInput.vue'
 import FormTextarea from '@/shared/components/FormTextarea.vue'
-import ImageUploadGrid from '@/features/profile/components/ImageUploadGrid.vue'
+import ImageUploadGrid from '@/shared/components/ImageUploadGrid.vue'
 import ClassificationFields from '@/features/profile/components/ClassificationFields.vue'
-import type { UploadImage } from '@/features/profile/types'
+import type { UploadImage } from '@/shared/types/upload'
 import TagInput from '@/features/profile/components/TagInput.vue'
 import { fetchWorkForEdit, createWork, updateWork } from '@/features/profile/api'
 
@@ -142,7 +142,7 @@ async function onSubmit() {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 兩顆按鈕平分寬度，中間 16

@@ -16,10 +16,12 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { MOCK_USERS } from '@/mocks/user'
 import type { MockUser } from '@/mocks/user'
+import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 
 export const useAuthStore = defineStore('auth', () => {
   // 登入中的使用者；null ＝ 未登入（重新整理後由下面的 restore 從 localStorage 還原）
   const currentUser = ref<MockUser | null>(null)
+  const isCreator = ref(false) // 是否已開通創作者商店（模擬 GET /me 的 store_approved）；登入時讀，開通成功由 markCreator 改
   const isLoggedIn = computed(() => currentUser.value !== null)
   // localStorage 的 key：只存帳號 ID，不存密碼；後端好了改存 token
   const STORAGE_KEY = 'amilu-user-id'
@@ -27,6 +29,12 @@ export const useAuthStore = defineStore('auth', () => {
   // 【切換身份／登入時觸發】找出這個帳號 ID 的假使用者；找不到就當作未登入
   function loginAs(userId: string) {
     currentUser.value = MOCK_USERS.find((user) => user.id === userId) ?? null
+    // 開通狀態跟著登入者一起拿（模擬 GET /me）；找不到人或沒有 CREATOR_PROFILE 都是 false
+    // 放在 try 外面：localStorage 失敗不能影響開通狀態，換成找不到的人時也要清回 false
+    isCreator.value = currentUser.value
+      ? (MOCK_CREATOR_PROFILES.find((profile) => profile.user_id === userId)?.store_approved ??
+        false)
+      : false
     // 記住這次登入的人，重新整理後才能還原；找不到這個人就把舊的紀錄刪掉
     try {
       if (currentUser.value) {
@@ -41,7 +49,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   // 【流程③-2：ProfileSettingsPage 存好後呼叫】把後端回傳的欄位寫回登入者；只開放能改的欄位（structure.md 2.2）
   // 換成新物件（不改舊物件的欄位），MOCK_USERS 裡的原始資料才不會被一起改掉
-  function updateCurrentUser(changes: Partial<Pick<MockUser, 'nickname' | 'bio' | 'avatar_url'>>) {
+  function updateCurrentUser(
+    changes: Partial<
+      Pick<MockUser, 'nickname' | 'bio' | 'avatar_url' | 'phone_number' | 'phone_verified'>
+    >,
+  ) {
     // 沒登入就沒有人可以改；判斷 currentUser.value 本身，TS 才知道下面它不是 null
     if (!currentUser.value) {
       return
@@ -52,6 +64,7 @@ export const useAuthStore = defineStore('auth', () => {
   // 【按登出時觸發】
   function logOut() {
     currentUser.value = null
+    isCreator.value = false
     // 刪掉紀錄，重新整理後才不會又登入回來
     try {
       localStorage.removeItem(STORAGE_KEY)
@@ -73,5 +86,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
   restore()
 
-  return { currentUser, isLoggedIn, loginAs, logOut, updateCurrentUser }
+  // 【開通頁按「確認開通」成功後呼叫】只限這個時機（structure.md 2.2）；header 讀 isCreator 的地方會馬上更新
+  function markCreator() {
+    isCreator.value = true
+  }
+
+  return { currentUser, isLoggedIn, loginAs, logOut, updateCurrentUser, isCreator, markCreator }
 })

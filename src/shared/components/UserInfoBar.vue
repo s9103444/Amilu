@@ -17,7 +17,7 @@
 /*
 元件名稱：個人資訊條（Figma 490:1132）：大頭照＋使用者名稱＋帳號 ID
 範例：
-使用前先 import：import UserInfoBar from '@/features/explore/components/UserInfoBar.vue'
+使用前先 import：import UserInfoBar from '@/shared/components/UserInfoBar.vue'
 <UserInfoBar :avatar-url="user.avatar_url" :name="user.nickname" :user-id="user.id" layout="horizontal" />
 layout：
   'vertical'   名稱和 ID 上下排（預設）

@@ -36,8 +36,9 @@
       </template>
       <template #action>
         <!-- 暫不接案時不能送出（features.md 2.6） -->
-        <!-- TODO 申請頁還沒有路由：之後帶 selectedItemId 進申請頁（features.md 4.1） -->
-        <Button :disabled="!author?.is_open">我要委託</Button>
+        <Button :disabled="!author?.is_open || items.length === 0" @click="goApply"
+          >我要委託</Button
+        >
       </template>
     </LightboxLayout>
   </Lightbox>
@@ -53,6 +54,7 @@ creator-id：哪位創作者的商店；item-id：從可委託卡片點進來時
 與作品燈箱是不同元件（features.md 2.6），共用的左右版型在 LightboxLayout。
 */
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Lightbox from '@/shared/components/Lightbox.vue'
 import Button from '@/shared/components/Button.vue'
 import LightboxLayout from '@/features/explore/components/LightboxLayout.vue'
@@ -66,6 +68,7 @@ const props = defineProps<{
   itemId?: string
 }>()
 const emit = defineEmits<{ close: [] }>()
+const router = useRouter()
 
 const base = import.meta.env.BASE_URL
 const items = ref<CommissionItem[]>([])
@@ -107,6 +110,12 @@ function onImageChange(index: number) {
   if (!imageNow) return // 陣列取不到是 undefined
   selectedItemId.value = imageNow.item_id
 }
+// 【按「我要委託」時觸發】帶選中的項目去申請頁；還沒選就帶第一個（features.md 4.1）
+function goApply() {
+  const itemId = selectedItemId.value || items.value[0]?.item_id //||的用法：左邊是任何「假值」，就用右邊，包含 ''、0、false、null、undefined、NaN
+  if (!itemId) return
+  router.push({ path: '/orders/new', query: { item: itemId } })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -115,7 +124,7 @@ function onImageChange(index: number) {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 項目列表：標題列＋各列，間距 12（Figma 526:2036）

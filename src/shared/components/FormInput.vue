@@ -3,31 +3,31 @@
     <div class="label-content">
       <!-- 標籤＋必填／選填小字放一組，靠左；錯誤或唯讀提示靠右 -->
       <!-- label-hidden 只藏標籤，錯誤訊息照常顯示 -->
-      <span class="label-group" :class="{ 'visually-hidden': labelHidden }">
-        <label class="text-caption" :for="inputId"
-          ><slot>{{ defaultLabels[type] }}</slot></label
-        >
-        <span
-          v-if="requirement"
-          class="text-note label--hint"
-          :class="{ 'label--required': requirement === 'necessary' }"
-          >{{ requirementLabels[requirement] }}</span
-        >
-      </span>
+      <FieldLabel
+        :for="inputId"
+        :requirement="requirement"
+        :class="{ 'visually-hidden': labelHidden }"
+        ><slot>{{ defaultLabels[type] }}</slot></FieldLabel
+      >
       <span v-if="error" :id="errorId" class="text-note label--error">{{ error }}</span>
       <span v-else-if="readonly" class="text-note label--hint">唯讀，不可修改</span>
     </div>
     <div class="control">
+      <span class="nt-unit text-caption-m" v-if="type === 'unit'">NT$</span>
       <input
         :id="inputId"
-        :type="type === 'password' && isVisible ? 'text' : type"
+        ref="customDate"
+        :type="type === 'unit' || (type === 'password' && isVisible) ? 'text' : type"
         v-model="input"
         class="input text-caption"
         :class="{
           'input--error': error,
           'input--readonly': readonly,
           'input--has-eye': hasEye,
+          'input--unit': type === 'unit',
         }"
+        @mousedown="dateOnMouseDown"
+        @click="dateOnClick()"
         :placeholder="placeholder ?? defaultPlaceholders[type]"
         :readonly="readonly"
         :maxlength="maxlength"
@@ -35,6 +35,9 @@
         :aria-invalid="!!error"
         :aria-describedby="error ? errorId : undefined"
       />
+      <div v-if="type == 'date' && !readonly" class="date-wrapper">
+        <img class="icon-calendar" :src="base + 'icons/calendar.svg'" alt="" />
+      </div>
       <!-- 【點眼睛時觸發】切換 isVisible → 上面 input 的 :type 跟著在 password／text 之間換 -->
       <!-- type="button"：在 <form> 裡不寫會預設成 submit，點眼睛就送出表單 -->
       <button
@@ -68,29 +71,31 @@ error 傳錯誤訊息文字，有字就在標籤旁顯示並把外框變橘，�
 type="password" 時右側自動出現眼睛按鈕，點了切換顯示／隱藏密碼（唯讀時不出現）。
 <FormInput v-model="code" :maxlength="3" inputmode="numeric">銀行代碼</FormInput> ---> 限制字數；手機跳出數字鍵盤（仍是文字欄，值是字串）
 <FormInput v-model="count" label-hidden>修改次數</FormInput> ---> 標籤只給螢幕閱讀器，畫面上不顯示（外面已經有標題時用）
+<FormInput v-model="budget" type="unit">我的預算</FormInput> ---> 左側顯示 NT$，值是字串
+<FormInput v-model="date" type="date">日期</FormInput> ---> 原生日期欄，點整個框打開日期選單，值是 'YYYY-MM-DD' 字串
 */
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 
 const base = import.meta.env.BASE_URL
 const defaultLabels = {
   text: '標籤',
   email: 'email',
   password: '密碼',
-}
-// 寫法同 FormTextarea 的 requirement
-const requirementLabels = {
-  necessary: '必填',
-  optional: '選填',
+  unit: '',
+  date: '',
 }
 const defaultPlaceholders = {
   text: '請輸入於此',
   email: '請輸入信箱帳號',
   password: '請輸入密碼',
+  unit: '請輸入數字金額',
+  date: '請選擇日期',
 }
 
 const props = withDefaults(
   defineProps<{
-    type?: 'text' | 'email' | 'password'
+    type?: 'text' | 'email' | 'password' | 'unit' | 'date'
     error?: string
     readonly?: boolean
     placeholder?: string
@@ -117,6 +122,18 @@ const errorId = `${inputId}-error`
 function eyeChange() {
   isVisible.value = !isVisible.value
 }
+const customDateEl = useTemplateRef<HTMLInputElement>('customDate')
+// 【按下滑鼠時觸發，比 click 早】擋掉瀏覽器「把焦點放到年／月／日那一格」的預設動作，那一格才不會反藍
+// 只擋滑鼠：用 Tab 移進來仍會反藍，鍵盤使用者才知道現在改哪一格
+function dateOnMouseDown(event: MouseEvent) {
+  if (props.type !== 'date' || props.readonly) return
+  event.preventDefault()
+}
+// 【點輸入框時觸發】只有日期欄、而且不是唯讀，才打開日期選單
+function dateOnClick() {
+  if (props.type !== 'date' || props.readonly) return
+  customDateEl.value?.showPicker()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -133,10 +150,7 @@ function eyeChange() {
   display: flex;
   flex-direction: column;
   width: 100%;
-  gap: 4px;
-}
-label {
-  color: var(--color-text-primary);
+  gap: 6px;
 }
 .label-content {
   display: flex;
@@ -146,6 +160,8 @@ label {
 }
 .control {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 .lock {
   position: absolute;
@@ -182,6 +198,7 @@ label {
   border: 1px solid var(--color-border);
   background: var(--color-bg-subtle);
   width: 100%;
+  cursor: pointer;
   line-height: 1.6;
   &::placeholder {
     color: var(--color-placeholder);
@@ -210,14 +227,27 @@ label {
 .label--hint {
   color: var(--color-text-secondary);
 }
-.label--required {
-  color: var(--color-required); // 同 FormTextarea 的「必填」
+.nt-unit {
+  position: absolute;
+  margin-left: 10px;
+  color: var(--color-text-secondary);
 }
-// 標籤和必填／選填小字：對齊文字基線
-// 不用 flex-end：兩種字級的行高留白不同，對齊的是外框底部，字的底部反而會差幾 px
-.label-group {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
+.input--unit {
+  padding-left: 44px;
+}
+.date-wrapper {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+}
+
+.icon-calendar {
+  width: 20px;
+  height: 20px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.input::-webkit-calendar-picker-indicator {
+  display: none;
 }
 </style>

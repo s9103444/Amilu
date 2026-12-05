@@ -31,14 +31,14 @@
           @click="handleItemClick(item)"
         />
       </li>
-      <li class="activate">
-        <ActivateCreatorButton />
+      <li v-if="!auth.isCreator" class="activate">
+        <ActivateCreatorButton @click="goActivate" />
       </li>
       <li>
         <MenuDivider />
       </li>
       <li>
-        <UserMenuItem :icon="logout.icon" :main-title="logout.mainTitle" />
+        <UserMenuItem :icon="logout.icon" :main-title="logout.mainTitle" @click="handleLogout" />
       </li>
     </ul>
   </div>
@@ -101,6 +101,20 @@ watch(isOpen, (open) => {
 function onPick(key: string) {
   close()
   emit('pick', key)
+}
+
+// 【點「登出」時觸發】登出 → 關選單 → 回首頁
+// 一定要換頁：守衛只在換頁時檢查，停在 /me/* 的話登出後還看得到需要登入的頁面
+function handleLogout() {
+  auth.logOut()
+  close()
+  router.push('/')
+}
+
+// 【點「開通創作者模式」時觸發】換到開通清單頁，並關掉選單（header 換頁不會重建，不關的話面板會蓋在新頁上）
+function goActivate() {
+  router.push('/me/activate')
+  close()
 }
 </script>
 

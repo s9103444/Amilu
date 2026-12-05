@@ -28,7 +28,7 @@ const checked = defineModel<boolean>({ default: false })
   position: relative; // 讓藏起來的原生 checkbox 待在這裡，不會跑到頁面角落
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   cursor: pointer;
 }
 // 把原生 checkbox 藏起來，但不用 display: none（那樣鍵盤就選不到了）
@@ -46,8 +46,8 @@ const checked = defineModel<boolean>({ default: false })
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   border: 1px solid var(--color-checkbox-border);
   border-radius: 4px;
   background: var(--color-checkbox-bg);

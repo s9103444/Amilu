@@ -221,7 +221,7 @@
     <section>
       <h2>FormSelect</h2>
       <p>必填</p>
-      <FormSelect v-model="category" requirement="required" :options="CATEGORY_OPTIONS"
+      <FormSelect v-model="category" requirement="necessary" :options="CATEGORY_OPTIONS"
         >作品類型</FormSelect
       >
       <p>選填</p>
@@ -815,7 +815,7 @@
       <h2>CommissionItemSelect</h2>
       <p>收合時只顯示目前選的項目；點「更換項目」展開全部項目，被選的那列有勾勾</p>
       <div class="wide">
-        <CommissionItemSelect />
+        <CommissionItemSelect v-model="applyItemId" :items="applyItems" />
       </div>
     </section>
 
@@ -1142,7 +1142,7 @@ import FilterChip from '@/shared/components/FilterChip.vue'
 import HashtagLabel from '@/shared/components/HashtagLabel.vue'
 import CommercialTag from '@/shared/components/CommercialTag.vue'
 import StepNumber from '@/shared/components/StepNumber.vue'
-import OpenStatusTag from '@/features/explore/components/OpenStatusTag.vue'
+import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import CategoryCard from '@/features/explore/components/CategoryCard.vue'
 import CategorySelect from '@/features/explore/components/CategorySelect.vue'
 import InfoBox from '@/shared/components/InfoBox.vue'
@@ -1152,7 +1152,7 @@ import DividerWithText from '@/shared/components/DividerWithText.vue'
 import MenuDivider from '@/shared/components/MenuDivider.vue'
 import SideMenuItem from '@/shared/components/SideMenuItem.vue'
 import FollowUserRow from '@/features/explore/components/FollowUserRow.vue'
-import UserInfoBar from '@/features/explore/components/UserInfoBar.vue'
+import UserInfoBar from '@/shared/components/UserInfoBar.vue'
 import WorkCard from '@/features/explore/components/WorkCard.vue'
 import ProfileWorkCard from '@/features/explore/components/ProfileWorkCard.vue'
 import CommissionRules from '@/features/explore/components/CommissionRules.vue'
@@ -1163,7 +1163,8 @@ import StageDeadlineRow from '@/features/order/components/StageDeadlineRow.vue'
 import AmountRow from '@/features/order/components/AmountRow.vue'
 import ApplyStepItem from '@/features/order/components/ApplyStepItem.vue'
 import { STAGE_LABEL } from '@/features/order/stageLabel'
-import type { StageNo } from '@/features/order/types'
+import type { ApplyItem, StageNo } from '@/features/order/types'
+import { fetchApplyInfo } from '@/features/order/api'
 import illustrationImg from '@/assets/category/illustration.webp'
 import characterArtImg from '@/assets/category/character-art.webp'
 import sampleAvatarImg from '@/assets/user/sample-avatar.png'
@@ -1249,6 +1250,12 @@ const lastProfileCardEvent = ref('')
 const paymentPlan = ref('deposit')
 // CommissionItemOption 測試：預設選第一筆，模擬「從首頁點可委託項目卡片進來，預先展開被點的那列」
 const commissionItemId = ref('ci_001')
+// CommissionItemSelect 用：抓 ci_001 這位創作者的全部項目
+const applyItemId = ref('ci_001')
+const applyItems = ref<ApplyItem[]>([])
+fetchApplyInfo('ci_001').then((info) => {
+  applyItems.value = info?.items ?? []
+})
 // StageDeadlineRow 測試：三點分段 stage_no 是 1／4／5，不遞補
 const THREE_POINT_STAGES: StageNo[] = [1, 4, 5]
 const FIVE_POINT_STAGES: StageNo[] = [1, 2, 3, 4, 5]

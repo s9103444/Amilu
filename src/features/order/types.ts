@@ -69,3 +69,43 @@ export type OrderListItem = Order & {
   payment_due_at: string | null // PAYMENT.due_at：產生 ATM 虛擬帳號後才有，之前是 null
   current_stage: { stage_no: StageNo; deadline: string } | null // 第一個未確認的階段；製作中以外是 null
 }
+
+// 委託申請頁的一個可委託項目（COMMISSION_ITEM 裡這頁用得到的欄位＋封面）
+// 不 import explore/types 的 CommissionItem：features 之間不互相 import（structure.md 2.2）
+export type ApplyItem = {
+  item_id: string
+  title: string
+  description: string
+  price: number // 新台幣整數，畫面上才格式化
+  commercial_allowed: boolean // false ＝ 授權範圍只能選「個人」（features.md 4.1）
+  stage_plan_pref: '三點分段' | '五點分段'
+  cover_url: string // COMMISSION_ITEM_IMAGE 的 seq_no 1；沒有圖是空字串
+}
+
+// 委託申請頁打開時一次拿的資料（fetchApplyInfo 回傳）
+// 不含收款帳戶：委託人不該拿到
+export type ApplyInfo = {
+  creator: OrderPartySummary & {
+    is_open: boolean // Amilu 燈，後端算好（data-model.md 5.1）
+    deposit_percent: '30%' | '50%' | '無需先支付' // CREATOR_PROFILE.deposit_percent
+    revision_count: number // CREATOR_PROFILE.revision_count
+  }
+  items: ApplyItem[] // 這位創作者的所有項目，給「更換項目」用；包含網址帶來的那筆
+}
+
+// 送出委託申請時給後端的資料（POST /orders）；欄位名對齊 FigJam 的 ORDER
+// 不含契約快照、委託人是誰：後端自己從資料庫和登入身分拿，不能相信前端送的
+export type NewOrder = {
+  item_id: string
+  canvas_orientation: '直式' | '橫式'
+  custom_size: string | null // 選填，沒填是 null
+  age_rating: '全年齡' | 'R-18'
+  spec_note: string | null
+  license_level: '個人' | '商業'
+  budget: number | null
+  expected_date: string | null // 'YYYY-MM-DD'
+  reference_images: File[]
+}
+
+// 成功拿到新案件編號；失敗拿到要顯示給使用者的文字
+export type CreateOrderResult = { ok: true; order_id: string } | { ok: false; message: string }

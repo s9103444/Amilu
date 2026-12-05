@@ -95,7 +95,7 @@ p {
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 兩顆按鈕平分寬度，中間 16（Figma 545:2091）

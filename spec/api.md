@@ -46,6 +46,19 @@
 | `POST /phone-verifications/confirm`  | 確認驗證碼                                                           | [1.2](features.md#12-手機驗證)                     | `USER`                    |
 | `GET /me`                            | 取得目前使用者（含 `CREATOR_PROFILE.store_approved` 判斷是否創作者） | [1.3 身份](features.md#13-身份)                    | `USER`、`CREATOR_PROFILE` |
 
+註冊的請求與回應（2026/12/1 定）：
+
+| API | 送出 | 回應 |
+| --- | --- | --- |
+| `POST /auth/register` | `{ id, nickname, email, password }` | 成功：201 `{ id }`；帳號 ID 已存在：409 `{ field: "id" }`；email 已存在：409 `{ field: "email" }`（兩個都重複時先回 `id`）。暱稱可重複（[acceptance ACC-01](acceptance.md)） |
+
+手機驗證的請求與回應（2026/11/30 定）：
+
+| API | 送出 | 回應 |
+| --- | --- | --- |
+| `POST /phone-verifications` | `{ phone_number }` | `{ demo_code }`：demo 不寄簡訊，直接回傳驗證碼給畫面顯示；同一號碼 60 秒內重送回 429 |
+| `POST /phone-verifications/confirm` | `{ phone_number, code }` | 成功：`{ phone_verified: true, masked_phone }`，並把號碼寫進 `USER.phone_number`；驗證碼錯誤：400 |
+
 ### 2.2 模組二｜探索與瀏覽
 
 | 方法與路徑                                    | 用途                                                                       | 對應畫面                                                                                 | 對應資料表                                 |
@@ -105,10 +118,18 @@
 | `settings_done` | `CREATOR_PROFILE` | Step2；有這個人的 `CREATOR_PROFILE` 就算完成 |
 | `has_commission_item` | `COMMISSION_ITEM` | Step3；至少 1 筆 `creator_id` 是他的可委託項目 |
 
+`POST /me/creator-onboarding/confirm`（2026/11/30 定）：不用送 body。後端重新檢查三步驟（同 `GET /me/creator-onboarding` 的三個條件），前端反灰只是提示，不能當成檢查。
+
+| 情況 | 回應 |
+| --- | --- |
+| 三步都完成 | 200 `{ store_approved: true }`；`CREATOR_PROFILE.store_approved` 設為 true，`light_status` 維持「開放」（[3.6](features.md#36-amilu-燈) 開通時預設開放） |
+| 有步驟沒完成 | 409，不改任何資料 |
+
 ### 2.4 模組四｜委託流程與協作
 
 | 方法與路徑                                                                                                                             | 用途                                                                                                                                            | 對應畫面                                                                 | 對應資料表                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `GET /commission-items/{id}/apply-info` | 委託申請頁打開時要的資料（創作者設定＋這位創作者的所有項目），回應見下方 | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫) | `COMMISSION_ITEM`、`COMMISSION_ITEM_IMAGE`、`CREATOR_PROFILE`、`USER` |
 | `POST /orders`                                                                                                                         | 送出委託申請                                                                                                                                    | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫)                    | `ORDER`、`ORDER_REFERENCE_IMAGE`                      |
 | `POST /orders/{id}/quote`                                                                                                              | 創作者報價（金額、起訖日、各階段 deadline）                                                                                                     | [4.2 報價](features.md#42-報價創作者填寫)                                | `ORDER`                                               |
 | `POST /orders/{id}/confirm-quote`                                                                                                      | 委託人確認報價，進入付款流程                                                                                                                    | [4.3 付款頁](features.md#43-付款頁委託人)                                | `ORDER`                                               |
@@ -130,6 +151,39 @@
 | `GET /orders/{id}/termination-preview`                                                                                                 | 終止合作結算試算（三個固定欄位，即時計算）                                                                                                      | [4.9 終止合作燈箱](features.md#49-終止合作燈箱)                          | 見[第 3 節](#3-金額結算類特殊-api)                    |
 | `POST /orders/{id}/terminate`                                                                                                          | 申請終止合作（二次確認後送出，立即生效）                                                                                                        | [4.9](features.md#49-終止合作燈箱)                                       | `ORDER.terminated_by_id`／`terminated_at`             |
 | `POST /orders/{id}/ratings`                                                                                                            | 雙向評價（1～5 星）                                                                                                                             | [4.5 結案畫面](features.md#45-結案畫面)、[5.1 評價](features.md#51-評價) | `ORDER.rating_for_creator`／`rating_for_commissioner` |
+
+`GET /commission-items/{id}/apply-info` 的回應（2026/12/2 定）：要登入。一次帶回整頁要的資料，在頁面上「更換項目」不用再打 API。找不到項目回 404。
+
+| 欄位 | 來源 | 說明 |
+| --- | --- | --- |
+| `creator.id`、`nickname`、`avatar_url` | `USER` | 項目的創作者 |
+| `creator.is_open` | 後端算 | Amilu 燈（[data-model.md](data-model.md) 5.1），不存 |
+| `creator.deposit_percent`、`revision_count` | `CREATOR_PROFILE` | 訂金比例、修改次數；**不回傳收款帳戶** |
+| `items[]` | `COMMISSION_ITEM` | 這位創作者的所有項目（包含 `{id}` 那筆）：`item_id`、`title`、`description`、`price`、`commercial_allowed`、`stage_plan_pref` |
+| `items[].cover_url` | `COMMISSION_ITEM_IMAGE` | `seq_no` 1 的圖；沒有圖是空字串 |
+
+`POST /orders` 的請求（2026/12/3 定）：要登入，`multipart/form-data`（[5.2](#52-圖片上傳機制未定案)）。契約快照（[4.1](#41-契約快照欄位)）和委託人是誰都由後端自己取得，前端不送。
+
+| 欄位 | 必填 | 說明 |
+| --- | --- | --- |
+| `item_id` | ✓ | 可委託項目 |
+| `canvas_orientation` | ✓ | `直式`／`橫式` |
+| `age_rating` | ✓ | `全年齡`／`R-18` |
+| `license_level` | ✓ | `個人`／`商業` |
+| `custom_size`、`spec_note` | | 沒填是 null |
+| `budget` | | 大於 0 的整數，沒填是 null |
+| `expected_date` | | `YYYY-MM-DD`，沒填是 null |
+| `reference_images` | | 0 到多個檔案，寫進 `ORDER_REFERENCE_IMAGE` |
+
+成功回 201 與 `{ order_id }`，狀態是「待乙方報價」。失敗時不建立 `ORDER`，並帶回可以直接顯示給使用者的訊息：
+
+| 狀態碼 | 情況 |
+| --- | --- |
+| 401 | 沒登入 |
+| 403 | 帳號不是「正常」；委託自己的項目（ACC-07）；還沒手機驗證（ACC-06，前端第 8 輪接） |
+| 404 | 找不到項目 |
+| 409 | 創作者暫不接案 |
+| 422 | 項目不可商用卻選「商業」 |
 
 ### 2.5 模組五｜通知與評價
 
@@ -280,10 +334,10 @@
 
 ### 5.7 防自刷（同帳號不能委託自己）由後端擋，前端只是提示
 
-**狀態：延後討論（先不處理，等之後再定）**
+**狀態：已定案（2026/12/3）**
 
 - **情境**：[features.md 1.3](features.md#13-身份)「委託人與創作者是同一個帳號時，擋下送出委託」。
-- **先維持現狀**：`POST /orders` 的錯誤碼／訊息格式這次先不決定，等之後有空再跟淳討論；這個檢查本身確定要放在後端（防止前端被跳過），前端頂多提前做 UI 隱藏，不影響這份文件其他部分的設計。
+- **決定**：檢查放在後端（防止前端被跳過），擋下時回 403 與訊息，見 [2.4](#24-模組四委託流程與協作) 的 `POST /orders`。
 
 ### 5.8 標籤比對（去空白、英文不分大小寫、沿用既有標籤）由前端查詢還是後端處理
 

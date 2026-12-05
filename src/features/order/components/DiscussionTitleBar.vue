@@ -97,7 +97,7 @@ const emit = defineEmits<{
   width: 100%;
   margin: 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
 }
 
 // 桌機：回到同一排，提醒撐滿中間剩下的寬度，按鈕顯示文字

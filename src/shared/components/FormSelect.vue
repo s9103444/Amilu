@@ -1,12 +1,6 @@
 <template>
   <div class="field" ref="field">
-    <div class="title">
-      <label class="text-caption" :for="inputId">
-        <slot></slot>
-      </label>
-      <span class="text-note note--required" v-if="requirement === 'required'">必填</span>
-      <span class="text-note note--optional" v-else-if="requirement === 'optional'">選填</span>
-    </div>
+    <FieldLabel :for="inputId" :requirement="requirement"><slot></slot></FieldLabel>
     <button type="button" :id="inputId" class="select" :aria-expanded="isOpen" @click="toggle">
       <span class="selected text-caption" v-if="selectedOption">{{ selectedOption.label }}</span>
       <span class="hint text-caption" v-else>{{ placeholder }}</span>
@@ -30,19 +24,20 @@
 元件名稱：下拉選單（Figma 欄位 568:274、選項 568:283、面板 575:4929）
 範例：
 使用前先 import：import FormSelect from '@/shared/components/FormSelect.vue'
-<FormSelect v-model="category" requirement="required" :options="CATEGORY_OPTIONS">作品類型</FormSelect>
+<FormSelect v-model="category" requirement="necessary" :options="CATEGORY_OPTIONS">作品類型</FormSelect>
 options 是 { value, label }[]；category 拿到的是被選那一項的 value（還沒選是 ''）
 placeholder 可以改提示字，預設「請選擇一個」
 */
 import { computed, useId, useTemplateRef } from 'vue'
 import { useDropdown } from '@/shared/composables/useDropdown'
+import FieldLabel from '@/shared/components/FieldLabel.vue'
 const fieldEl = useTemplateRef<HTMLElement>('field')
 // 清單開關＋點 field（選擇框＋清單）以外的地方自動關閉
 const { isOpen, toggle, close } = useDropdown(fieldEl)
 const inputId = useId()
 const props = withDefaults(
   defineProps<{
-    requirement?: 'required' | 'optional'
+    requirement?: 'necessary' | 'optional'
     placeholder?: string
     options: {
       value: string
@@ -71,21 +66,6 @@ function changeSelect(value: string) {
   flex-direction: column;
   width: 100%;
   gap: 6px;
-}
-// 標題列：標籤＋必填／選填，對齊文字基線、間距 4（同 FormInput、FormTextarea）
-.title {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-label {
-  color: var(--color-text-primary);
-}
-.note--required {
-  color: var(--color-required);
-}
-.note--optional {
-  color: var(--color-text-secondary);
 }
 // 選擇框：先蓋掉 button 的瀏覽器預設樣式（灰底、框線、字體、置中）
 .select {

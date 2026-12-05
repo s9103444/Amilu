@@ -181,7 +181,7 @@ import {
 } from '@/features/explore/api'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import Button from '@/shared/components/Button.vue'
-import OpenStatusTag from '@/features/explore/components/OpenStatusTag.vue'
+import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import { DEFAULT_AVATAR_URL } from '@/shared/constants'
 import TabBar from '@/shared/components/TabBar.vue'
 import ProfileWorkCard from '@/features/explore/components/ProfileWorkCard.vue'

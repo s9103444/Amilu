@@ -1,7 +1,14 @@
 <template>
   <label class="option-button">
     <!-- 真正的 radio 藏起來：同一個 name 的一組只能選一個，鍵盤可用方向鍵切換 -->
-    <input v-model="selected" class="native" type="radio" :name="name" :value="value" />
+    <input
+      v-model="selected"
+      class="native"
+      type="radio"
+      :name="name"
+      :value="value"
+      :disabled="disabled"
+    />
     <span class="face text-small">
       <img v-if="selected === value" class="check" src="/icons/check-option-button.svg" alt="" />
       <slot></slot>
@@ -18,12 +25,14 @@
 <OptionButton v-model="deposit" name="deposit" value="30">30%</OptionButton>
 <OptionButton v-model="deposit" name="deposit" value="50">50%</OptionButton>
 <OptionButton v-model="deposit" name="deposit" value="0">無需先支付</OptionButton>
+<OptionButton v-model="license" name="license" value="商業" disabled>商業用途</OptionButton> ---> 灰色、不能選
 同一組共用同一個 v-model 和 name；deposit 會變成被選那顆的 value
 v-model 綁的 ref 可以是精確的字串型別，例：ref<'ongoing' | 'history'>('ongoing')
 */
 defineProps<{
   name: string // 同一組的名字，瀏覽器靠它判斷「這幾顆只能選一個」
   value: T // 這顆代表的值，被選時存進 v-model
+  disabled?: boolean // true ＝ 灰色、不能選
 }>()
 const selected = defineModel<T>()
 </script>
@@ -65,6 +74,12 @@ const selected = defineModel<T>()
 .native:focus-visible + .face {
   outline: 2px solid var(--color-bg-inverse);
   outline-offset: 2px;
+}
+// 不能選：灰底灰字（同 Button 的 disabled）
+.native:disabled + .face {
+  background: var(--color-button-disabled-bg);
+  color: var(--color-button-disabled-text);
+  cursor: not-allowed;
 }
 .check {
   width: 18px;

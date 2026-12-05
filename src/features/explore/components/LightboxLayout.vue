@@ -61,8 +61,8 @@ index-change：ImageScrollList 換張時送出（帶第幾張），這裡只負�
 */
 import { ref } from 'vue'
 import ImageScrollList from '@/features/explore/components/ImageScrollList.vue'
-import UserInfoBar from '@/features/explore/components/UserInfoBar.vue'
-import OpenStatusTag from '@/features/explore/components/OpenStatusTag.vue'
+import UserInfoBar from '@/shared/components/UserInfoBar.vue'
+import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import FollowButton from '@/shared/components/FollowButton.vue'
 import type { LightboxAuthor } from '@/features/explore/types'
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'

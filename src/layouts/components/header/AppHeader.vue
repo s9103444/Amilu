@@ -15,9 +15,9 @@
       <!-- 登入後：通知、上傳、個人選單 -->
       <template v-if="loggedIn">
         <NotificationMenu />
-        <!-- 【流程②：點上傳選項】兩個入口都把 key 交上來，存進 uploadKey -->
-        <UploadMenu @pick="uploadKey = $event" />
-        <UserMenu @pick="uploadKey = $event" />
+        <!-- 【流程②：點上傳選項】兩個入口都把 key 交給 handlePick，決定開燈箱還是導去開通 -->
+        <UploadMenu @pick="handlePick" />
+        <UserMenu @pick="handlePick" />
       </template>
       <!-- 登入前：只有登入按鈕 -->
       <!-- 不用 RouterLink 包 Button：<a> 裡放 <button> 是不合法的 HTML，還會多出連結底線 -->
@@ -28,17 +28,16 @@
 
     <!-- 【流程③：uploadKey 變了】打開對應的上傳燈箱；Lightbox 會 Teleport 到 body，放在 header 裡也蓋得住整頁 -->
     <!-- profile 的燈箱可以在 layouts 用（structure.md 例外二） -->
-    <!-- TODO 還沒開通創作者商店的人點「委託項目」要導向開通流程、不開燈箱（features.md 3.3）；等開通頁和查 store_approved 的方式定了再接 -->
     <!-- TODO 送出成功後要通知目前的頁面重抓（等 POST /works、POST /commission-items 接好） -->
     <UploadWorkLightbox
       v-if="uploadKey === 'upload-post'"
       @close="uploadKey = ''"
-      @submit="uploadKey = ''"
+      @submit="onUploaded()"
     />
     <CommissionItemLightbox
       v-if="uploadKey === 'upload-commission-item'"
       @close="uploadKey = ''"
-      @submit="uploadKey = ''"
+      @submit="onUploaded()"
     />
   </header>
 </template>
@@ -63,6 +62,7 @@ import UserMenu from '@/layouts/components/header/UserMenu.vue'
 import UploadMenu from '@/layouts/components/header/UploadMenu.vue'
 import UploadWorkLightbox from '@/features/profile/components/UploadWorkLightbox.vue'
 import CommissionItemLightbox from '@/features/profile/components/CommissionItemLightbox.vue'
+import { useAuthStore } from '@/features/account/store'
 
 defineProps<{
   loggedIn: boolean
@@ -70,12 +70,28 @@ defineProps<{
 
 const emit = defineEmits<{
   'logo-click': [] // 點 Logo 時通知 DefaultLayout，不帶資料
+  uploaded: []
 }>()
 const router = useRouter()
 const base = import.meta.env.BASE_URL
 const keyword = ref('')
 // 現在開著哪個上傳燈箱：UPLOAD_ITEMS 的 key；'' ＝沒有開
 const uploadKey = ref('')
+const auth = useAuthStore()
+
+// 【流程②】還沒開通的人點「委託項目」：導去開通清單，不開燈箱（features.md 3.3、CTR-06）；其他照舊存進 uploadKey 開燈箱
+function handlePick(key: string) {
+  if (key === 'upload-commission-item' && !auth.isCreator) {
+    router.push('/me/activate')
+    return
+  }
+  uploadKey.value = key
+}
+
+function onUploaded() {
+  uploadKey.value = ''
+  emit('uploaded')
+}
 </script>
 
 <style lang="scss" scoped>

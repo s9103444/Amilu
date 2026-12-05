@@ -3,6 +3,33 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/3
+
+- 表單欄位小標（design-spec.md 3）：全站統一用 `FieldLabel`，字級從 caption 改成 small；「必填」統一用 `--color-required`（接案設定頁、委託申請頁原本各用不同顏色）。
+- 委託申請頁「我的預算」的 NT$ 放在輸入框左側（Figma 在右側），以程式為準。
+- API（api.md 2.4、5.7）：定出 `POST /orders` 的請求欄位、成功回應與錯誤狀態碼；委託自己的項目由後端擋下，回 403。
+- 委託申請頁入口（features.md 4.1）：燈箱沒點選項目時，帶入清單第一個項目。
+
+## 2026/12/2
+
+- API（api.md 2.4）：定出 `GET /commission-items/{id}/apply-info`：委託申請頁一次拿創作者設定（Amilu 燈、訂金比例、修改次數）＋這位創作者的所有項目；不含收款帳戶，找不到項目回 404。
+- 分隔線顏色（design-spec.md 1.1）：卡片、燈箱、選單裡的分隔線統一用 `--color-border-light`（`base/200`），比 Figma 的 `neutral/300` 淡；頁尾、「或選擇」、頁籤底線不變。
+- 字級（design-spec.md 3）：每個 `.text-*` class 新增 `-m` 版本，字重改 Medium。
+- 元件位置（structure.md「兩個以上功能用才升 shared」）：委託申請頁也要用，`ImageUploadGrid`（原 profile）、`UserInfoBar`、`OpenStatusTag`（原 explore）搬到 `shared/components/`；`UploadImage` 型別從 `profile/types.ts` 搬到新建的 `shared/types/upload.ts`。
+- 委託申請頁照 features.md 4.1 做「自訂尺寸」「年齡分級」兩欄（Figma 第①區沒畫，第⑤區總覽有，以 spec 為準）。
+
+## 2026/12/1
+
+- 路由守衛（structure.md 3.5）：沒登入打開 🔒 頁面導到 `/login?redirect=原網址`，登入後回原頁；用 `meta.requiresAuth` 標記、`beforeEach` 統一檢查。
+- 登出（structure.md 2.2）：個人選單的「登出」也可以呼叫 `logOut()`；登出後回首頁。
+- API（api.md 2.1）：定出 `POST /auth/register`：送 `{ id, nickname, email, password }`，成功回 201，帳號 ID 或 email 重複回 409 並標明是哪一欄。
+
+## 2026/11/30
+
+- 開通狀態（structure.md 2.2、features.md 3.4）：`useAuthStore` 新增唯讀 `isCreator`（登入時讀 `store_approved`）與寫入口 `markCreator()`（只限開通成功後），讓 header 能判斷。已開通的人不顯示個人選單的開通按鈕，進 `/me/activate` 導到接案設定頁。
+- API（api.md 2.3）：定出 `POST /me/creator-onboarding/confirm`：不送 body，後端重新檢查三步驟；完成回 200 並把 `store_approved` 設為 true，沒完成回 409。
+- 手機驗證（features.md 1.2、structure.md 3.5、api.md 2.1）：`/verify-phone` 改套 Default 外框（照 Figma 開通 Step1，有 header 與麵包屑），用 `?from=` 決定完成或返回後去哪。補上畫面規則：號碼預填可改、重新發送倒數 60 秒、送出驗證碼前「完成驗證」反灰、錯誤訊息。定出兩支 API 的請求與回應。
+
 ## 2026/11/28
 
 - 接案設定（features.md 3.4、3.5，acceptance CTR-11）：還沒開通的使用者也能進接案設定頁填表單，不再只顯示「前往開通」。沒開通時藏起 Amilu 燈與開通狀態；第一次儲存建立 `CREATOR_PROFILE`；從開通清單進來的存好後回清單頁。開通 Step2 改成直接前往這一頁。
