@@ -230,7 +230,9 @@
 第 1 輪（2026/12/2）：排版面，欄位綁頁面自己的 ref
 第 2 輪（2026/12/2）：項目、創作者資料改讀 fetchApplyInfo
 第 3～5 輪（2026/12/3）：預算、日期欄；不可商用鎖「個人」；第⑤區總覽即時算
-第 6 輪（2026/12/3）：右欄填寫進度依捲動位置變化。還沒送出
+第 6 輪（2026/12/3）：右欄填寫進度依捲動位置變化
+第 7 輪（2026/12/3）：送出申請（createOrder）
+第 8 輪（2026/12/5）：草稿自動存進 IndexedDB、打開時填回、換項目時 confirm、送出後刪除（features.md 4.1「草稿」）
 流程見 docs/progress.md「委託申請頁」
 */
 import { ref, onMounted, computed, watch, nextTick, onUnmounted } from 'vue'
@@ -248,10 +250,14 @@ import CommissionItemSelect from '@/features/order/components/CommissionItemSele
 import ApplyStepItem from '@/features/order/components/ApplyStepItem.vue'
 import type { UploadImage } from '@/shared/types/upload'
 import { useRoute, useRouter } from 'vue-router'
-import type { ApplyInfo } from '@/features/order/types'
+import type { ApplyDraft, ApplyInfo } from '@/features/order/types'
 import { createOrder, fetchApplyInfo } from '@/features/order/api'
 import { formatAmount } from '@/shared/utils/formatAmount'
+import { useAuthStore } from '@/features/account/store'
+import { saveApplyDraft, loadApplyDraft, clearApplyDraft } from '@/features/order/applyDraft'
 
+const auth = useAuthStore()
+const userId = auth.currentUser?.id
 const STEP_TITLES = ['委託項目與規格', '需求描述', '授權範圍', '預算與時程', '確認委託內容']
 
 // ① 委託項目與規格
@@ -344,11 +350,48 @@ onMounted(async () => {
   if (typeof itemId === 'string') {
     info.value = await fetchApplyInfo(itemId)
     selectedItemId.value = itemId
+    if (userId) {
+      const draft = await loadApplyDraft(userId)
+      if (draft && draft.item_id === itemId) {
+        fillFormFromDraft(draft)
+      } else if (draft) {
+        const ok = window.confirm(
+          '你有一筆還沒送出的委託申請，要改成申請這一筆嗎？（按「確定」會刪除原本還沒送出的內容；按「取消」會回到原本那筆申請）',
+        )
+        if (ok) {
+          await clearApplyDraft(userId)
+        } else {
+          router.replace({ query: { item: draft.item_id } })
+          info.value = await fetchApplyInfo(draft.item_id)
+          selectedItemId.value = draft.item_id
+          fillFormFromDraft(draft)
+        }
+      }
+    }
   }
   isLoading.value = false
   await nextTick() // 等五個區塊真的畫到畫面上，才量得到位置
   updateCurrentStep()
+
+  canSaveDraft = true
 })
+
+// 【讀到同一個項目的草稿時觸發】把草稿內容填回①～④區（同意條款不存，所以不填）
+// 項目不用填：只有草稿的項目等於網址的項目時才會呼叫，onMounted 已經設好 selectedItemId
+function fillFormFromDraft(draft: ApplyDraft) {
+  orientation.value = draft.canvas_orientation
+  customSize.value = draft.custom_size
+  ageRating.value = draft.age_rating
+  description.value = draft.spec_note
+  license.value = draft.license_level
+  budget.value = draft.budget
+  expectedDate.value = draft.expected_date
+  // 草稿只存 File；預覽用的 blob: 網址重新整理後就失效，所以每張重新產生一個
+  referenceImages.value = draft.reference_images.map((file) => ({
+    file,
+    url: URL.createObjectURL(file),
+  }))
+}
 
 // 【離開頁面時觸發】停止聽捲動，不然到別頁捲動還會一直呼叫
 onUnmounted(() => {
@@ -404,11 +447,55 @@ async function onSubmit() {
       submitError.value = result.message
       return
     }
+    clearTimeout(draftTimer)
+    if (userId) await clearApplyDraft(userId)
     router.push('/me/orders')
   } finally {
     isSubmitting.value = false
   }
 }
+
+let draftTimer: ReturnType<typeof setTimeout> | undefined // 存草稿的計時器，放外面下次觸發才拿得到上一次的
+let canSaveDraft = false // onMounted 讀完草稿才打開，避免空白表單蓋掉舊草稿
+
+// 【①～④欄位或項目改變時觸發】停止輸入 0.5 秒後存草稿（不含同意條款）
+watch(
+  [
+    selectedItemId,
+    orientation,
+    customSize,
+    ageRating,
+    description,
+    referenceImages,
+    license,
+    budget,
+    expectedDate,
+  ],
+  () => {
+    clearTimeout(draftTimer)
+
+    if (!userId) return
+    if (selectedItemId.value === '') return
+    if (!canSaveDraft) return
+    const draft: ApplyDraft = {
+      item_id: selectedItemId.value,
+      canvas_orientation: orientation.value,
+      custom_size: customSize.value,
+      age_rating: ageRating.value,
+      spec_note: description.value,
+      license_level: license.value,
+      budget: budget.value,
+      expected_date: expectedDate.value,
+      reference_images: referenceImages.value
+        .map((image) => image.file)
+        .filter((file): file is File => file !== null),
+    }
+
+    draftTimer = setTimeout(() => {
+      saveApplyDraft(userId, draft)
+    }, 500)
+  },
+)
 </script>
 
 <style lang="scss" scoped>

@@ -109,3 +109,15 @@ export type NewOrder = {
 
 // 成功拿到新案件編號；失敗拿到要顯示給使用者的文字
 export type CreateOrderResult = { ok: true; order_id: string } | { ok: false; message: string }
+
+export type ApplyDraft = {
+  item_id: string
+  canvas_orientation: '直式' | '橫式'
+  custom_size: string
+  age_rating: '全年齡' | 'R-18'
+  spec_note: string
+  license_level: '個人' | '商業'
+  budget: string
+  expected_date: string // 'YYYY-MM-DD'，沒填是空字串
+  reference_images: File[]
+}

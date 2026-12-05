@@ -105,6 +105,7 @@ features/order/
 | 單頁暫存 | 元件內 `ref` | 表單輸入中 |
 | 跨頁共享 | Pinia store | 登入中的使用者、通知未讀數 |
 | 重新整理後要保留的偏好 | localStorage，經 `shared/utils/storage.ts`，key 加 `amilu:` 前綴 | 已看過的提示 |
+| 重新整理後要保留、含檔案的表單草稿 | IndexedDB，用 `idb-keyval`，包在該功能自己的 `.ts` 裡，key 加 `amilu:` 前綴 | 委託申請草稿（`order/applyDraft.ts`） |
 | 後端未完成時的假資料 | `src/mocks/`，一個功能一檔，用 `types.ts` 約束形狀 | `mocks/order.ts` |
 
 為什麼欄位不另取別名：前後端用同一個名字，查 data-model.md 就找得到，不用多維護一份對照表。

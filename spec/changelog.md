@@ -3,6 +3,11 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/5
+
+- 委託申請頁草稿（features.md 4.1）：①～④停止輸入 0.5 秒後自動存草稿（不含同意條款），重新整理後填回；打開別的項目時用 `confirm` 問要不要放棄舊草稿；送出成功後刪除。
+- 資料存哪裡（structure.md 3.1）：新增一類「含檔案的表單草稿」存 IndexedDB（`idb-keyval`）。localStorage、sessionStorage 存不了 `File`。
+
 ## 2026/12/3
 
 - 表單欄位小標（design-spec.md 3）：全站統一用 `FieldLabel`，字級從 caption 改成 small；「必填」統一用 `--color-required`（接案設定頁、委託申請頁原本各用不同顏色）。

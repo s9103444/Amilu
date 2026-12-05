@@ -10,13 +10,17 @@
 
 ## 目前在做
 
-**委託申請頁**：第 0～7 輪程式完成（2026/12/3，第 7 輪待瀏覽器確認），下一步第 8 輪（ACC-06 手機驗證暫存），見下方「委託申請頁」。
+**委託申請頁**：第 0～8 輪程式完成（第 7 輪送出、第 8 輪草稿暫存都還有項目待瀏覽器確認），下一步第 9 輪（ACC-06 手機驗證，沿用第 8 輪的草稿），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
 開通創作者模式：第 1～5 輪完成並經瀏覽器確認（2026/11/30），含手機驗證頁，見下方「開通創作者模式」。
 下一步：作品展示燈箱、委託商店燈箱（見下方「預定」）；首頁作品牆還欠**瀏覽器確認**篩選與混排、Amilu 燈過濾。
 
-- 分支：在 `timmi` 上開發，最新 commit 見 `git log`。
+- 分支（2026/12/5 改）：這台 Mac 在 `timmi-nb` 開發，最新 commit 見 `git log`。
+  - 為什麼改：兩台電腦之前都直接在 `timmi` 上改，一台的進度沒 push，另一台看不到，兩邊就對不上（另一台 12/4 做的草稿暫存沒推上來，這台 12/5 重做一次）。
+  - 之後怎麼合：回到 `timmi` 時，讓 `timmi-nb` **直接蓋過** `timmi`，`dev` 也一樣，不做 merge。另一台電腦上 `timmi` 沒推上來的改動一律不要，草稿暫存以 `timmi-nb` 的為準。
+  - 這幾個分支只有彥廷一個人在用，直接覆蓋不會影響別人。
+  - 另一台電腦換成這邊的進度前，先備份沒推的改動（`git stash -u` 或 `git branch backup-xxx`），再 `git fetch` → `git reset --hard origin/<分支>` → `npm install`（這輪新增了 `idb-keyval`）。
 - 分工：Opus（主對話）討論結構、寫交辦單；Sonnet 子代理 `implementer`（`~/.claude/agents/implementer.md`，2026/11/13 建立）照交辦單實作，回報後由主對話看 diff、跑 type-check。
   - implementer 規則：先讀 CLAUDE.md、structure.md；只用 semantic token；改完跑 type-check；不 commit、不 push；回報改了哪些檔、type-check 結果、自己做的決定。
   - 已載入可用（重開 Claude Code 後才會出現在子代理清單）。我要自己寫的部分仍走引導模式，只有明說「幫我做」才交給 implementer。
@@ -195,13 +199,20 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 9. 🔄 第 7 輪 送出申請＋接入口（2026/12/3，程式完成、type-check 通過，⬜ 待瀏覽器確認）：`order/types.ts` 的 `NewOrder`／`CreateOrderResult`；`order/api.ts` 的 `createOrder`（假 `POST /orders`，api.md 2.4）；頁面 `canSubmit`、`onSubmit`（`confirm` → 送出 → `/me/orders`，失敗在按鈕下方顯示原因）；`CommissionShopLightbox` 的 `goApply` 帶選中的項目，沒選就帶第一個
    - 假資料只存約稿管理用得到的欄位；規格、參考圖等做委託詳情頁時再補。重新整理後新案件會消失
    - 委託詳情頁還沒有路由，送出後先去約稿管理；做好後改用回傳的 `order_id` 跳過去
-10. ⬜ 第 8 輪 ACC-06 手機驗證暫存（這頁最後一輪，features.md 1.2）。現況：沒驗證手機也能送出。做法是建議，開始前再確認：
+10. 🔄 第 8 輪 草稿暫存（2026/12/5，程式完成、type-check 通過；規則見 features.md 4.1「草稿」）：裝 `idb-keyval`，草稿存 IndexedDB，參考圖的 `File` 也存得進去，重新整理不會消失
+    - `order/types.ts` 的 `ApplyDraft`：存「表單現在的樣子」（預算、尺寸都是原本打的字串），和送出用的 `NewOrder` 分開；不含同意條款
+    - `order/applyDraft.ts`：`saveApplyDraft`／`loadApplyDraft`／`clearApplyDraft`，key 是 `amilu:apply-draft:<user id>`，一個帳號一筆
+    - 頁面：①～④欄位或項目改變，停止輸入 0.5 秒後存（`draftTimer`）；`canSaveDraft` 開關讓 `onMounted` 讀完草稿才開始存，避免空白表單蓋掉舊草稿
+    - 打開申請頁：草稿是同一個項目 → `fillFormFromDraft` 填回（參考圖重新產生 blob 網址）；是別的項目 → `confirm`，確定刪草稿留在新項目、取消回到草稿那個項目（網址換回、重抓 `fetchApplyInfo`、填回）
+    - 送出成功後先取消計時器再刪草稿；送出失敗草稿保留
+    - ✅ 瀏覽器確認：自動存檔、同一個項目重新整理後填回
+    - ⬜ 瀏覽器確認：換項目時的 confirm 兩條路（同一位創作者、不同創作者各一次）、送出後草稿被刪掉
+11. ⬜ 第 9 輪 ACC-06 手機驗證（這頁最後一輪，features.md 1.2）。現況：沒驗證手機也能送出。做法是建議，開始前再確認：
     - `createOrder` 加檢查：`phone_verified` 是 false 就擋下
-    - 按「我要委託」並確認後，沒驗證 → 把填好的內容暫存 → 去 `/verify-phone`，帶 `?from=order` 和項目 ID
-    - 暫存放 `order` 的 Pinia store（記憶體）：參考圖是 `File`，不能直接存進 sessionStorage；重新整理會消失
+    - 按「我要委託」並確認後，沒驗證 → 去 `/verify-phone`，帶 `?from=order` 和項目 ID。填好的內容第 8 輪已經自動存成草稿，不用另做 Pinia 暫存（原本的計畫），重新整理也不會丟
     - `VerifyPhonePage` 的 `backTo` 加 `from=order` → 回申請頁（目前只認 `activate`，其他都回首頁）
-    - 回到申請頁：有暫存就填回表單；已驗證 → 直接送出，不再跳 `confirm`；按「返回」沒驗證 → 留在表單，內容還在
-    - 送出成功後清掉暫存；換帳號、換項目進來時不能用到舊的暫存
+    - 回到申請頁：草稿照第 8 輪填回；已驗證 → 直接送出，不再跳 `confirm`；按「返回」沒驗證 → 留在表單，內容還在
+    - 送出成功後清掉草稿（第 8 輪已做）
 2. ✅ 第 0 輪 搬元件：`ImageUploadGrid`、`UserInfoBar`、`OpenStatusTag` 搬到 `shared/components/`，`UploadImage` 型別搬到 `shared/types/upload.ts`；type-check 通過
 
 **元件盤點（2026/12/1，對照 Figma 圖層）**
