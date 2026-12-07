@@ -92,6 +92,8 @@ export async function createOrder(data: NewOrder): Promise<CreateOrderResult> {
   if (!me) return { ok: false, message: '請先登入帳戶' }
   if (me.account_status !== '正常') return { ok: false, message: '此帳號目前無法發送新的委託' }
 
+  if (!me.phone_verified) return { ok: false, message: '尚未進行手機驗證' }
+
   const info = await fetchApplyInfo(data.item_id)
   const item = info?.items.find((item) => item.item_id === data.item_id)
   if (!info || !item) return { ok: false, message: '查無此委託項目' }

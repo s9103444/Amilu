@@ -372,7 +372,8 @@ onMounted(async () => {
   isLoading.value = false
   await nextTick() // 等五個區塊真的畫到畫面上，才量得到位置
   updateCurrentStep()
-
+  //【從手機驗證頁回來時呼叫】
+  if (route.query.step === '5') scrollToStep(Number(route.query.step)) //頁面上的step 5
   canSaveDraft = true
 })
 
@@ -425,6 +426,21 @@ const submitError = ref('') // 送出失敗時顯示的文字
 // 【按「我要委託」時觸發】確認 → 整理資料 → 送出 → 成功就去約稿管理
 async function onSubmit() {
   if (!canSubmit.value || isSubmitting.value) return
+  // 【還沒手機驗證時】說明版 confirm → 立刻存草稿 → 去驗證頁，不送出（features.md 4.1、ACC-06）
+  if (!auth.currentUser?.phone_verified) {
+    if (
+      !window.confirm(
+        '確定要送出委託申請嗎？第一次委託需要先驗證手機。你填的內容已經存好，驗證完會帶你回到這頁，再確認一次就能送出。',
+      )
+    )
+      return
+
+    clearTimeout(draftTimer)
+    if (userId) await saveApplyDraft(userId, buildDraft())
+    router.push({ path: '/verify-phone', query: { from: 'order', item: selectedItemId.value } })
+    return
+  }
+
   if (!window.confirm('確定要送出委託申請嗎？')) return
 
   isSubmitting.value = true
@@ -458,6 +474,23 @@ async function onSubmit() {
 let draftTimer: ReturnType<typeof setTimeout> | undefined // 存草稿的計時器，放外面下次觸發才拿得到上一次的
 let canSaveDraft = false // onMounted 讀完草稿才打開，避免空白表單蓋掉舊草稿
 
+// 【停止輸入 0.5 秒後、或去驗證手機前呼叫】把①～④現在的樣子組成一份草稿
+function buildDraft(): ApplyDraft {
+  return {
+    item_id: selectedItemId.value,
+    canvas_orientation: orientation.value,
+    custom_size: customSize.value,
+    age_rating: ageRating.value,
+    spec_note: description.value,
+    license_level: license.value,
+    budget: budget.value,
+    expected_date: expectedDate.value,
+    reference_images: referenceImages.value
+      .map((image) => image.file)
+      .filter((file): file is File => file !== null),
+  }
+}
+
 // 【①～④欄位或項目改變時觸發】停止輸入 0.5 秒後存草稿（不含同意條款）
 watch(
   [
@@ -477,19 +510,7 @@ watch(
     if (!userId) return
     if (selectedItemId.value === '') return
     if (!canSaveDraft) return
-    const draft: ApplyDraft = {
-      item_id: selectedItemId.value,
-      canvas_orientation: orientation.value,
-      custom_size: customSize.value,
-      age_rating: ageRating.value,
-      spec_note: description.value,
-      license_level: license.value,
-      budget: budget.value,
-      expected_date: expectedDate.value,
-      reference_images: referenceImages.value
-        .map((image) => image.file)
-        .filter((file): file is File => file !== null),
-    }
+    const draft = buildDraft()
 
     draftTimer = setTimeout(() => {
       saveApplyDraft(userId, draft)

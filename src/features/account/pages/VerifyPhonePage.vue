@@ -1,9 +1,15 @@
 <template>
   <div class="verify-phone">
     <div class="page-heading">
-      <p class="text-small breadcrumb">首頁／開通創作者模式／手機驗證</p>
+      <p v-if="route.query.from === 'order'" class="text-small breadcrumb">
+        首頁／委託申請頁／手機驗證
+      </p>
+      <p v-else class="text-small breadcrumb">首頁／開通創作者模式／手機驗證</p>
       <h1 class="text-h2">手機驗證</h1>
     </div>
+    <InfoBox v-if="route.query.from === 'order'"
+      >驗證完成後會回到委託申請頁，你填的內容都還在，同意條款需要重新勾選。</InfoBox
+    >
     <InfoBox
       >Demo 為模擬驗證：按「發送驗證碼」後，驗證碼會直接顯示在下方提示中，不會真的寄簡訊。</InfoBox
     >
@@ -89,6 +95,8 @@ const sendLabel = computed(() => {
 // 驗證完成或按「返回」要回哪一頁：從開通頁來就回開通頁，之後委託入口再加別的 from 值
 const backTo = computed(() => {
   if (route.query.from === 'activate') return '/me/activate'
+  if (route.query.from === 'order' && typeof route.query.item === 'string')
+    return `/orders/new?item=${route.query.item}&step=5`
   return '/'
 })
 
