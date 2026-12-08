@@ -1,6 +1,12 @@
-// 案件狀態標籤用的狀態值。
-// 前 6 個對應 ORDER.status（order-lifecycle.md）。「待補款」「已補款待確認」不存進 ORDER.status，
-// 由頁面從 ORDER＋PAYMENT 算出來再傳（2026/11/9 決議，open-questions.md 第 9 題）。
+// 每個型別上方標一種用途：
+// 【輸入】頁面送給後端（api.ts 函式的參數）
+// 【輸出】後端回給頁面（api.ts 函式的回傳值）
+// 【零件】不直接收送，用來組成別的型別
+// 【選項】只是一組可用的值
+// 【本機】只存在瀏覽器，不送後端
+
+// 【選項】案件狀態標籤能顯示的狀態｜OrderStatusTag、OrderCard 用
+// 內容：OrderStatus 的 6 個＋頁面自己算出來的「待補款」「已補款待確認」
 export type OrderStatusTagStatus =
   | 'awaiting-quote'
   | 'awaiting-payment'
@@ -11,11 +17,10 @@ export type OrderStatusTagStatus =
   | 'awaiting-top-up'
   | 'top-up-pending-confirm'
 
-// ORDER_STAGE.stage_no：五點分段是 1～5，三點分段是 1／4／5，不遞補（data-model.md 4.2）
+// 【選項】階段編號｜五點分段 1～5，三點分段 1／4／5
 export type StageNo = 1 | 2 | 3 | 4 | 5
 
-// MESSAGE：案件聊天室的一則訊息（data-model.md 2.4，欄位以 FigJam 為準）
-// 一則最多 1 張圖；只傳圖片時 content 是空字串；沒有已讀欄位（聊天室不做已讀／未讀）
+// 【輸出】聊天室的一則訊息｜ChatRoom 用（api 函式還沒寫，目前直接吃 mock）
 export type Message = {
   message_id: string
   order_id: string
@@ -25,13 +30,11 @@ export type Message = {
   created_at: string // ISO 時間字串
 }
 
-// ORDER.status：只有 6 個值（order-lifecycle.md 一）。
-// 是 OrderStatusTagStatus 的一部分，所以可以直接傳給 OrderStatusTag；中文文字查 statusLabel.ts
+// 【選項】資料庫 ORDER.status 實際存的 6 個狀態
 export type OrderStatus =
   'awaiting-quote' | 'awaiting-payment' | 'in-progress' | 'completed' | 'cancelled' | 'terminated'
 
-// ORDER：委託案件（data-model.md 2.3，欄位以 FigJam 為準），只列畫面用得到的欄位
-// 「目前在哪個階段」不存在這裡，從 OrderStage 找第一個未確認的階段（data-model.md 5.1）
+// 【零件】約稿管理卡片和案件頁「都要」的訂單欄位｜組成 OrderListItem、OrderDetail
 export type Order = {
   order_id: string
   creator_id: string // 創作者帳號 ID（＝USER.id），FK → CREATOR_PROFILE.user_id
@@ -47,7 +50,7 @@ export type Order = {
   rating_for_creator: number | null // 委託人給創作者的評分 1～5；還沒評是 null。個人專頁的合作評分取它的平均（features.md 2.7）
 }
 
-// ORDER_STAGE：每個階段一列，五點分段 5 列、三點分段 3 列（stage_no 是 1／4／5）
+// 【輸出】訂單的一個階段（含是否已確認）｜OrderSidePanel 用（api 函式還沒寫，目前直接吃 mock）
 export type OrderStage = {
   stage_id: string
   order_id: string
@@ -56,13 +59,15 @@ export type OrderStage = {
   confirm_status: '未確認' | '已確認' // 欄位表 2026/11/11 定案（data-model.md 第 6 節 #14）
 }
 
-// 約稿管理列表的一筆（GET /orders 回應，api.md 2.3 草案，待後端確認）
-// 除了 ORDER 本身，順便帶回卡片要顯示、但不在 ORDER 表的東西，前端就不用每張卡片再打一次 API
+// 【零件】一方的暱稱和頭像｜組成 OrderListItem、OrderDetail、ApplyInfo
 export type OrderPartySummary = {
   id: string // USER.id
   nickname: string // USER.nickname
   avatar_url: string | null // USER.avatar_url，null ＝ 用預設圖
 }
+
+// 【輸出】fetchOrders() 回傳｜約稿管理頁的一張卡片
+// 內容：Order＋雙方暱稱頭像＋付款期限＋目前階段
 export type OrderListItem = Order & {
   creator: OrderPartySummary // 雙方都帶，頁面依頁籤挑「對方」
   commissioner: OrderPartySummary
@@ -70,8 +75,33 @@ export type OrderListItem = Order & {
   current_stage: { stage_no: StageNo; deadline: string } | null // 第一個未確認的階段；製作中以外是 null
 }
 
-// 委託申請頁的一個可委託項目（COMMISSION_ITEM 裡這頁用得到的欄位＋封面）
-// 不 import explore/types 的 CommissionItem：features 之間不互相 import（structure.md 2.2）
+// 【零件】「只有案件頁要」的訂單欄位｜組成 OrderDetail；假資料存在 MOCK_ORDER_APPLICATIONS
+// 內容：申請表填的內容（圖片已是網址）＋說明與訂金快照＋開工／完工日
+export type OrderApplication = {
+  canvas_orientation: '直式' | '橫式'
+  custom_size: string | null // 選填，沒填是 null
+  age_rating: '全年齡' | 'R-18'
+  spec_note: string | null
+  license_level: '個人' | '商業'
+  budget: number | null
+  expected_date: string | null // 'YYYY-MM-DD'
+  reference_images: string[]
+  item_description_snapshot: string
+  deposit_percent_snapshot: '30%' | '50%' | '無需先支付'
+  work_start_date: string | null
+  work_end_date: string | null
+}
+
+// 【輸出】fetchOrderDetail() 回傳｜案件頁
+// 內容：Order＋OrderApplication＋雙方暱稱頭像＋各階段截稿日
+export type OrderDetail = Order &
+  OrderApplication & {
+    creator: OrderPartySummary
+    commissioner: OrderPartySummary
+    stages: { stage_no: StageNo; deadline: string }[] // 待報價時是空陣列
+  }
+
+// 【零件】申請頁的一個可委託項目｜組成 ApplyInfo；CommissionItemSelect 用
 export type ApplyItem = {
   item_id: string
   title: string
@@ -82,8 +112,8 @@ export type ApplyItem = {
   cover_url: string // COMMISSION_ITEM_IMAGE 的 seq_no 1；沒有圖是空字串
 }
 
-// 委託申請頁打開時一次拿的資料（fetchApplyInfo 回傳）
-// 不含收款帳戶：委託人不該拿到
+// 【輸出】fetchApplyInfo() 回傳｜申請頁打開時
+// 內容：創作者資料＋他的所有可委託項目
 export type ApplyInfo = {
   creator: OrderPartySummary & {
     is_open: boolean // Amilu 燈，後端算好（data-model.md 5.1）
@@ -93,8 +123,8 @@ export type ApplyInfo = {
   items: ApplyItem[] // 這位創作者的所有項目，給「更換項目」用；包含網址帶來的那筆
 }
 
-// 送出委託申請時給後端的資料（POST /orders）；欄位名對齊 FigJam 的 ORDER
-// 不含契約快照、委託人是誰：後端自己從資料庫和登入身分拿，不能相信前端送的
+// 【輸入】createOrder() 的參數｜申請頁按「送出」
+// 內容：使用者填的表單＋選的項目＋圖片檔（快照由後端自己用 item_id 查）
 export type NewOrder = {
   item_id: string
   canvas_orientation: '直式' | '橫式'
@@ -107,9 +137,11 @@ export type NewOrder = {
   reference_images: File[]
 }
 
-// 成功拿到新案件編號；失敗拿到要顯示給使用者的文字
+// 【輸出】createOrder() 回傳｜成功給新案件編號，失敗給錯誤文字
 export type CreateOrderResult = { ok: true; order_id: string } | { ok: false; message: string }
 
+// 【本機】申請頁草稿，存在 IndexedDB｜applyDraft.ts、OrderApplyPage 用
+// 內容：和表單欄位一樣，但數字和日期還是字串（還沒驗證）
 export type ApplyDraft = {
   item_id: string
   canvas_orientation: '直式' | '橫式'

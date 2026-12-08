@@ -10,13 +10,14 @@
 
 ## 目前在做
 
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0 輪 spec 完成；第 1 輪做到第 1 步（型別），下一步第 2 步 `MOCK_ORDER_APPLICATIONS`，見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
 開通創作者模式：第 1～5 輪完成並經瀏覽器確認（2026/11/30），含手機驗證頁，見下方「開通創作者模式」。
 下一步：作品展示燈箱、委託商店燈箱（見下方「預定」）；首頁作品牆還欠**瀏覽器確認**篩選與混排、Amilu 燈過濾。
 
-- 分支（2026/12/5 改）：這台 Mac 在 `timmi-nb` 開發，最新 commit 見 `git log`。
+- 分支（2026/12/7 改）：回到 `timmi` 開發（`timmi-nb` 已併回），最新 commit 見 `git log`。以下是 12/5 改用 `timmi-nb` 時的紀錄：
   - 為什麼改：兩台電腦之前都直接在 `timmi` 上改，一台的進度沒 push，另一台看不到，兩邊就對不上（另一台 12/4 做的草稿暫存沒推上來，這台 12/5 重做一次）。
   - 之後怎麼合：回到 `timmi` 時，讓 `timmi-nb` **直接蓋過** `timmi`，`dev` 也一樣，不做 merge。另一台電腦上 `timmi` 沒推上來的改動一律不要，草稿暫存以 `timmi-nb` 的為準。
   - 這幾個分支只有彥廷一個人在用，直接覆蓋不會影響別人。
@@ -232,6 +233,29 @@ Figma 畫面：甲方填寫 Desktop `593:6219`／Tablet `603:7426`／Mobile `605
 3. 填寫中連動：換項目 → ①④區和右欄跟著換；項目不可商用 → ③只能選個人；⑤總覽由①～④即時算，「修改」捲回該區；捲動時右欄進度亮起
 4. 按「我要委託」：檢查（必填只有授權層級、同意條款）→ 瀏覽器 `confirm` → 自己的項目擋下（ACC-07）→ 沒手機驗證先去 `/verify-phone`，驗證完**直接送出不用重填**（ACC-06）→ 建立訂單「待乙方報價」並複製契約快照（標題、說明、圖片、訂金比例、修改次數、分段方案）→ 前往委託詳情頁
 5. 最難是 ACC-06：離開去驗證時要暫存填好的內容，建議放最後一輪
+
+## 案件頁「待乙方報價」（2026/12/7 開始，`/orders/:orderId` 🔒，features.md 4.2）
+
+Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596:6944`、乙方已報價 `596:7131`（Tablet `603:8118` 起、Mobile `606:8484` 起）。甲方收到報價 `596:7362` 是付款流程，之後再做。
+
+現成元件：`ScheduleCard`（三種樣子都有，訂金已無條件捨去）、`StageDeadlineRow`、`AmountRow`、`OrderStatusTag`、`OrderFloatingButton`、`shared/UserInfoBar`。
+
+1. ✅ 第 0 輪 spec（2026/12/7）：features.md 4.2 補畫面與規則；api.md 定 `GET /orders/{id}`、`POST /orders/{id}/quote`；Figma 待同步記 data-model.md 第 6 節 #18
+   - 決定：創作者報價加同意勾選（Figma 沒畫）；日期全部必填、開始日期不早於今天、依序不倒退；最終報價大於 0 的整數；排程方式顯示「三點分段製程」
+2. 🔄 第 1 輪 路由、型別、假資料
+   1. ✅ 型別（2026/12/7）：`OrderApplication`（案件頁比卡片多的欄位）、`OrderDetail`（＝`Order`＋`OrderApplication`＋雙方＋階段，`fetchOrderDetail` 回傳）；`types.ts` 每個型別上方改標【輸入】【輸出】【零件】【選項】【本機】
+      - 決定維持拆開：`GET /orders` 不回申請內容，併進 `Order` 會讓列表型別和 API 對不上；假資料分兩處存只是暫時，接後端時 mock 整個刪掉
+   2. ⬜ `mocks/order.ts` 最下面加 `MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication>`，填 `o_004`（Figma 595:6510：直式、全年齡、個人、預算 2000、期望 2026-11-30、訂金快照 `'30%'`、參考圖 `gameArt`／`characterArt`、開工完工日 null）
+   3. ⬜ `api.ts` 加 `fetchOrderDetail(orderId)`：從 `MOCK_ORDER_LIST` 找訂單、從 `MOCK_ORDER_APPLICATIONS` 找另一半；任一沒有、或登入者不是雙方之一 → `null`；回傳 `{ ...order, ...application, stages: [] }`
+   4. ⬜ `createOrder` push 之後補寫 `MOCK_ORDER_APPLICATIONS[orderId]`：圖片 `URL.createObjectURL`、說明快照取 `item.description`、訂金快照取創作者 `deposit_percent`、開工完工日 null
+   5. ⬜ 路由 `orders/:orderId`（name `order-detail`，requiresAuth）＋`OrderDetailPage.vue` 骨架：載入中、找不到、標題與狀態、`viewerRole`（甲方／乙方）
+   6. ⬜ 申請頁送出成功改跳 `/orders/${result.order_id}`
+   7. ⬜ type-check＋瀏覽器確認：`im_temp_id`、`painter_01` 看得到 `/orders/o_004`，`moon_sketch` 看不到；`/orders/abc` 顯示找不到；新送出一筆申請會跳到它的案件頁
+3. ⬜ 第 2 輪 左欄（雙方相同、唯讀）：標題＋狀態標籤、規格表、同意紀錄、補充說明、參考圖
+4. ⬜ 第 3 輪 右欄唯讀：對方小卡、`ScheduleCard` 唯讀（甲方「確認中」）、按鈕；`ScheduleCard` 補「不收訂金」
+5. ⬜ 第 4 輪 創作者填報價：`ScheduleCard` 可編輯、日期與金額檢查、同意勾選
+6. ⬜ 第 5 輪 送出報價：`submitQuote`（假 `POST /orders/{id}/quote`）、`confirm`、送出後變「已報價待回覆」
+7. ⬜ 之後：取消委託燈箱（4.8）、平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕
 
 ## 預定
 

@@ -162,6 +162,33 @@
 | `items[]` | `COMMISSION_ITEM` | 這位創作者的所有項目（包含 `{id}` 那筆）：`item_id`、`title`、`description`、`price`、`commercial_allowed`、`stage_plan_pref` |
 | `items[].cover_url` | `COMMISSION_ITEM_IMAGE` | `seq_no` 1 的圖；沒有圖是空字串 |
 
+`GET /orders/{id}` 的回應（2026/12/7 前端草案）：要登入，只有這筆的委託人或創作者拿得到，其他人回 404（不透露案件存在）。先定「待乙方報價」「待甲方付款」畫面用得到的部分，討論牆、結案要的欄位做到時再補。
+
+| 欄位 | 來源 | 說明 |
+| --- | --- | --- |
+| `ORDER` 的欄位 | `ORDER` | `order_id`、`status`、`creator_id`、`commissioner_id`、申請內容（`canvas_orientation`、`custom_size`、`age_rating`、`spec_note`、`license_level`、`budget`、`expected_date`）、契約快照（`item_title_snapshot`、`item_description_snapshot`、`deposit_percent_snapshot`、`revision_count_snapshot`、`stage_plan_snapshot`）、報價（`work_start_date`、`work_end_date`、`quote_amount`，待報價時是 null）、`created_at` |
+| `creator`、`commissioner` | `USER` | 雙方的 `id`、`nickname`、`avatar_url`，頁面依登入者挑「對方」 |
+| `reference_images[]` | `ORDER_REFERENCE_IMAGE` | 依 `seq_no` 排序的圖片網址 |
+| `stages[]` | `ORDER_STAGE` | `stage_no`、`deadline`；待報價時是空陣列 |
+
+`POST /orders/{id}/quote` 的請求（2026/12/7 定）：要登入，只有這筆的創作者能呼叫，規則見 [features.md 4.2](features.md#42-報價創作者填寫)。
+
+| 欄位 | 必填 | 說明 |
+| --- | --- | --- |
+| `quote_amount` | ✓ | 大於 0 的整數 |
+| `work_start_date` | ✓ | `YYYY-MM-DD`，不早於今天 |
+| `stages[]` | ✓ | 每個階段一筆 `{ stage_no, deadline }`；`stage_no` 要剛好是這筆分段方案的全部（五點 1～5、三點 1／4／5）。最後一階段的 `deadline` 就是 `work_end_date`，後端自己寫，前端不另送 |
+
+日期要依序不倒退（開始日期 ≤ 第一階段 ≤ … ≤ 最後一階段）。成功回 200，後端記 `creator_agreed_at`、建立 `ORDER_STAGE`、狀態改「待甲方付款」。失敗時不改任何資料，並帶回可以直接顯示的訊息：
+
+| 狀態碼 | 情況 |
+| --- | --- |
+| 401 | 沒登入 |
+| 403 | 不是這筆的創作者 |
+| 404 | 找不到案件 |
+| 409 | 狀態不是「待乙方報價」（例如已被取消） |
+| 422 | 金額或日期不合規則、階段不齊 |
+
 `POST /orders` 的請求（2026/12/3 定）：要登入，`multipart/form-data`（[5.2](#52-圖片上傳機制未定案)）。契約快照（[4.1](#41-契約快照欄位)）和委託人是誰都由後端自己取得，前端不送。
 
 | 欄位 | 必填 | 說明 |
