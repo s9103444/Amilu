@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**案件頁「待乙方報價」**（2026/12/7 開始）：第 0 輪 spec 完成；第 1 輪做到第 1 步（型別），下一步第 2 步 `MOCK_ORDER_APPLICATIONS`，見下方「案件頁」。
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0 輪 spec 完成；第 1 輪做到第 5 步（路由＋頁面骨架），下一步第 6 步（申請頁送出成功改跳案件頁）；第 2 輪左欄、第 3 輪右欄的對方小卡程式已寫（待瀏覽器確認），見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
@@ -242,17 +242,23 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
 
 1. ✅ 第 0 輪 spec（2026/12/7）：features.md 4.2 補畫面與規則；api.md 定 `GET /orders/{id}`、`POST /orders/{id}/quote`；Figma 待同步記 data-model.md 第 6 節 #18
    - 決定：創作者報價加同意勾選（Figma 沒畫）；日期全部必填、開始日期不早於今天、依序不倒退；最終報價大於 0 的整數；排程方式顯示「三點分段製程」
-2. 🔄 第 1 輪 路由、型別、假資料
+2. 🔄 第 1 輪 路由、型別、假資料（第 6、7 步還沒做）
    1. ✅ 型別（2026/12/7）：`OrderApplication`（案件頁比卡片多的欄位）、`OrderDetail`（＝`Order`＋`OrderApplication`＋雙方＋階段，`fetchOrderDetail` 回傳）；`types.ts` 每個型別上方改標【輸入】【輸出】【零件】【選項】【本機】
       - 決定維持拆開：`GET /orders` 不回申請內容，併進 `Order` 會讓列表型別和 API 對不上；假資料分兩處存只是暫時，接後端時 mock 整個刪掉
-   2. ⬜ `mocks/order.ts` 最下面加 `MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication>`，填 `o_004`（Figma 595:6510：直式、全年齡、個人、預算 2000、期望 2026-11-30、訂金快照 `'30%'`、參考圖 `gameArt`／`characterArt`、開工完工日 null）
-   3. ⬜ `api.ts` 加 `fetchOrderDetail(orderId)`：從 `MOCK_ORDER_LIST` 找訂單、從 `MOCK_ORDER_APPLICATIONS` 找另一半；任一沒有、或登入者不是雙方之一 → `null`；回傳 `{ ...order, ...application, stages: [] }`
-   4. ⬜ `createOrder` push 之後補寫 `MOCK_ORDER_APPLICATIONS[orderId]`：圖片 `URL.createObjectURL`、說明快照取 `item.description`、訂金快照取創作者 `deposit_percent`、開工完工日 null
-   5. ⬜ 路由 `orders/:orderId`（name `order-detail`，requiresAuth）＋`OrderDetailPage.vue` 骨架：載入中、找不到、標題與狀態、`viewerRole`（甲方／乙方）
+   2. ✅（2026/12/8）`mocks/order.ts` 最下面加 `MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication>`，填 `o_004`（Figma 595:6510：直式、全年齡、個人、預算 2000、期望 2026-11-30、訂金快照 `'30%'`、參考圖 `gameArt`／`characterArt`、開工完工日 null）；另補 `o_011`（創作者 `moon_sketch` 接案中、甲方 `im_temp_id`，橫式、商業、預算 3500），因為 `o_004` 的創作者 `painter_01` 沒開通也沒項目，申請流程做不出這筆，只能拿來測「暫不接案」
+   3. ✅ `api.ts` 加 `fetchOrderDetail(orderId)`：從 `MOCK_ORDER_LIST` 找訂單、從 `MOCK_ORDER_APPLICATIONS` 找另一半；任一沒有、或登入者不是雙方之一 → `null`；回傳 `{ ...order, ...application, stages: [] }`；`creator` 另外帶 `is_open`（Amilu 燈，手動開放＋有項目＋已開通，data-model.md 5.1，`OrderDetail.creator` 型別同步加欄位）
+   4. ✅ `createOrder` push 之後補寫 `MOCK_ORDER_APPLICATIONS[orderId]`：圖片 `URL.createObjectURL`、說明快照取 `item.description`、訂金快照取創作者 `deposit_percent`、開工完工日 null
+   5. ✅ 路由 `orders/:orderId`（name `order-detail`，requiresAuth）＋`OrderDetailPage.vue` 骨架：載入中、找不到、標題與狀態、`viewerRole`（甲方／乙方）
    6. ⬜ 申請頁送出成功改跳 `/orders/${result.order_id}`
    7. ⬜ type-check＋瀏覽器確認：`im_temp_id`、`painter_01` 看得到 `/orders/o_004`，`moon_sketch` 看不到；`/orders/abc` 顯示找不到；新送出一筆申請會跳到它的案件頁
-3. ⬜ 第 2 輪 左欄（雙方相同、唯讀）：標題＋狀態標籤、規格表、同意紀錄、補充說明、參考圖
-4. ⬜ 第 3 輪 右欄唯讀：對方小卡、`ScheduleCard` 唯讀（甲方「確認中」）、按鈕；`ScheduleCard` 補「不收訂金」
+3. 🔄 第 2 輪 左欄（雙方相同、唯讀）（2026/12/8，程式完成、type-check 通過，⬜ 待瀏覽器確認）：標題＋狀態標籤、規格表、同意紀錄、補充說明、參考圖，樣式照 Figma 595:6510
+   - `FormCheckbox` 加 `disabled`（反灰、不能點）；同意紀錄用 `:model-value="true" disabled`
+   - 參考圖縮圖點開 `ImagePreview`；`ImagePreview` 補了用法註解
+   - ⬜ 手機／平板版還沒做；⬜ `StepStatusTag` 是誤 import（`features` 不能互相 import），頁面沒用到，要刪掉
+4. 🔄 第 3 輪 右欄唯讀：對方小卡、`ScheduleCard` 唯讀（甲方「確認中」）、按鈕；`ScheduleCard` 補「不收訂金」
+   - ✅ 對方小卡（2026/12/8，⬜ 待瀏覽器確認）：`otherUser` computed、`UserInfoBar`、Follow／查看專頁；對方是創作者才顯示 `OpenStatusTag`
+   - ⬜ 小卡「查看專頁」還沒接 `/users/:userId`；`Button size="sm"` 字級可能和 Figma（14px）不同
+   - ⬜ `ScheduleCard`、操作按鈕
 5. ⬜ 第 4 輪 創作者填報價：`ScheduleCard` 可編輯、日期與金額檢查、同意勾選
 6. ⬜ 第 5 輪 送出報價：`submitQuote`（假 `POST /orders/{id}/quote`）、`confirm`、送出後變「已報價待回覆」
 7. ⬜ 之後：取消委託燈箱（4.8）、平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕

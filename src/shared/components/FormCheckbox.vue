@@ -1,7 +1,7 @@
 <template>
-  <label class="checkbox">
+  <label class="checkbox" :class="{ disabled }">
     <!-- 真正的 checkbox 藏起來，保留鍵盤（Tab、空白鍵）和螢幕閱讀器的功能；畫面上看到的是 .box -->
-    <input v-model="checked" class="native" type="checkbox" />
+    <input v-model="checked" class="native" type="checkbox" :disabled="disabled" />
     <span class="box" aria-hidden="true">
       <img v-if="checked" class="check" src="/icons/check-white.svg" alt="" />
     </span>
@@ -18,7 +18,9 @@
 使用前先 import：import FormCheckbox from '@/shared/components/FormCheckbox.vue'
 <FormCheckbox v-model="agreed">我已閱讀並同意服務條款</FormCheckbox>
 agreed 是 ref(false)，勾選後變成 true
+<FormCheckbox :model-value="true" disabled>唯讀紀錄</FormCheckbox>  ---> 反灰、不能點；沒有 v-model，值由父層單向傳入（案件頁的同意紀錄）
 */
+withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false })
 const checked = defineModel<boolean>({ default: false })
 </script>
 
@@ -62,6 +64,17 @@ const checked = defineModel<boolean>({ default: false })
 .native:focus-visible + .box {
   outline: 2px solid var(--color-bg-inverse);
   outline-offset: 2px;
+}
+// 反灰（唯讀）：不能點；已勾選時方框改灰底，文字改次要色
+.checkbox.disabled {
+  cursor: default;
+}
+.checkbox.disabled .native:checked + .box {
+  border-color: var(--color-checkbox-border);
+  background: var(--color-checkbox-border);
+}
+.checkbox.disabled .text {
+  color: var(--color-text-secondary);
 }
 .check {
   width: 14px;

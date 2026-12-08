@@ -8,10 +8,12 @@ import type {
   NewOrder,
   OrderListItem,
   OrderStatus,
+  OrderDetail,
 } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
 import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
+import { MOCK_ORDER_APPLICATIONS } from '@/mocks/order'
 
 // 進行中／歷史怎麼分：features.md 3.7（歷史＝三種終態）
 const ONGOING_STATUSES: OrderStatus[] = ['awaiting-quote', 'awaiting-payment', 'in-progress'] // 進行中的 3 種
@@ -104,6 +106,21 @@ export async function createOrder(data: NewOrder): Promise<CreateOrderResult> {
   }
 
   const orderId = `o_${Date.now()}`
+  MOCK_ORDER_APPLICATIONS[orderId] = {
+    canvas_orientation: data.canvas_orientation,
+    custom_size: data.custom_size,
+    age_rating: data.age_rating,
+    spec_note: data.spec_note,
+    license_level: data.license_level,
+    budget: data.budget,
+    expected_date: data.expected_date,
+    reference_images: data.reference_images.map((image) => URL.createObjectURL(image)),
+    item_description_snapshot: item.description,
+    deposit_percent_snapshot: info.creator.deposit_percent,
+    work_start_date: null,
+    work_end_date: null,
+  }
+
   MOCK_ORDER_LIST.push({
     order_id: orderId,
     creator_id: info.creator.id,
@@ -128,4 +145,23 @@ export async function createOrder(data: NewOrder): Promise<CreateOrderResult> {
     current_stage: null,
   })
   return { ok: true, order_id: orderId }
+}
+
+export async function fetchOrderDetail(orderId: string): Promise<OrderDetail | null> {
+  const me = useAuthStore().currentUser
+  if (!me) return null
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return null
+  if (theOrder.commissioner_id !== me.id && theOrder.creator_id !== me.id) return null
+  // Amilu 燈：手動開放＋至少 1 筆項目＋已開通，三者同時成立（data-model.md 5.1）；後端好了由後端算好回傳
+  const creatorProfile = MOCK_CREATOR_PROFILES.find((row) => row.user_id === theOrder.creator_id)
+  const hasItem = MOCK_COMMISSION_ITEMS.some((item) => item.creator_id === theOrder.creator_id)
+  const isOpen = creatorProfile?.light_status === '開放' && hasItem && creatorProfile.store_approved
+  return {
+    ...theOrder,
+    ...theOrderApplication,
+    creator: { ...theOrder.creator, is_open: isOpen },
+    stages: [], //待報價還沒有階段，做到付款中、製作中時要改成從階段資料取
+  }
 }

@@ -120,6 +120,8 @@
 
 `POST /me/creator-onboarding/confirm`（2026/11/30 定）：不用送 body。後端重新檢查三步驟（同 `GET /me/creator-onboarding` 的三個條件），前端反灰只是提示，不能當成檢查。
 
+不變式（2026/12/8 補）：`CREATOR_PROFILE.store_approved = true` 的人，`USER.phone_verified` 一定是 true。唯一把 `store_approved` 設成 true 的入口就是這支 API，且它會檢查 Step1；所以手機沒驗證不可能已開通。假資料（`mocks/`）手寫時要遵守這條（`painter_01` 就曾違反）。
+
 | 情況 | 回應 |
 | --- | --- |
 | 三步都完成 | 200 `{ store_approved: true }`；`CREATOR_PROFILE.store_approved` 設為 true，`light_status` 維持「開放」（[3.6](features.md#36-amilu-燈) 開通時預設開放） |

@@ -39,7 +39,7 @@ export const MOCK_CREATOR_PROFILES: CreatorProfile[] = [
     deposit_percent: '50%',
     revision_count: 3,
     light_status: '暫停',
-    store_approved: true,
+    store_approved: false,
   },
   {
     user_id: 'im_temp_id',

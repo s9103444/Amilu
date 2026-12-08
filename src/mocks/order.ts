@@ -3,7 +3,13 @@
 // 之後後端好了，訊息改從 GET /orders/{id}/messages 拿（api.md 草案），到時候只要改這個檔。
 // 訂單與階段給委託討論牆左欄（OrderSidePanel）測試用。
 
-import type { Message, Order, OrderListItem, OrderStage } from '@/features/order/types'
+import type {
+  Message,
+  Order,
+  OrderListItem,
+  OrderStage,
+  OrderApplication,
+} from '@/features/order/types'
 import { MOCK_USERS } from '@/mocks/user'
 import gameArt from '@/assets/purpose/game-art.webp'
 import characterArt from '@/assets/category/character-art.webp'
@@ -251,6 +257,23 @@ export const MOCK_ORDER_AWAITING_QUOTE: Order = {
 }
 
 // 已委託｜歷史：契約成立前取消
+// 待報價、創作者是 moon_sketch（接案中：開放＋有項目＋已開通），案件頁甲方小卡會顯示橘色「接案中」
+// 申請的項目是 ci_003；快照值照創作者設定（訂金 30%、修改 2 次）
+export const MOCK_ORDER_AWAITING_QUOTE_OPEN_CREATOR: Order = {
+  order_id: 'o_011',
+  creator_id: 'moon_sketch',
+  commissioner_id: me.id,
+  item_title_snapshot: '角色立繪（全身含背景）',
+  status: 'awaiting-quote',
+  quote_amount: null,
+  revision_count_snapshot: 2,
+  stage_plan_snapshot: '五點分段',
+  created_at: '2026-10-14T10:30:00+08:00',
+  completed_at: null,
+  terminated_at: null,
+  rating_for_creator: null,
+}
+
 export const MOCK_ORDER_CANCELLED: Order = {
   order_id: 'o_005',
   creator_id: 'painter_01',
@@ -354,6 +377,7 @@ export const MOCK_ORDERS: Order[] = [
   MOCK_ORDER_THREE_STAGE,
   MOCK_ORDER_COMPLETED,
   MOCK_ORDER_AWAITING_QUOTE,
+  MOCK_ORDER_AWAITING_QUOTE_OPEN_CREATOR,
   MOCK_ORDER_CANCELLED,
   MOCK_ORDER_RECEIVED_AWAITING_PAYMENT,
   MOCK_ORDER_RECEIVED_IN_PROGRESS,
@@ -389,3 +413,38 @@ export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
   payment_due_at: PAYMENT_DUE_AT[order.order_id] ?? null,
   current_stage: CURRENT_STAGE[order.order_id] ?? null,
 }))
+
+// 案件頁（features.md 4.2）要的申請內容，用 order_id 對應 MOCK_ORDERS／MOCK_ORDER_LIST（像 JOIN）
+// 目前有待報價的 o_004（Figma 595:6510，創作者 painter_01 暫不接案）、o_011（創作者 moon_sketch 接案中）；其餘訂單的案件頁還沒做，之後補
+// 快照欄位是送出申請當時複製的值，之後創作者改設定不會跟著變
+// 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
+export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
+  o_004: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: null,
+    license_level: '個人',
+    budget: 2000,
+    expected_date: '2026-11-30',
+    reference_images: [gameArt, characterArt],
+    item_description_snapshot: '全身立繪，含簡單背景。', // 暫代文字，Figma 的說明文字待對照
+    deposit_percent_snapshot: '30%',
+    work_start_date: null,
+    work_end_date: null,
+  },
+  o_011: {
+    canvas_orientation: '橫式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '角色為白髮雙馬尾少女，服裝參考附圖的制服款式，背景單色即可。',
+    license_level: '商業',
+    budget: 3500,
+    expected_date: '2026-12-10',
+    reference_images: [characterArt, gameArt],
+    item_description_snapshot: '全身角色立繪，含簡單場景背景，交付 PSD 分層檔與高解析 PNG。',
+    deposit_percent_snapshot: '30%',
+    work_start_date: null,
+    work_end_date: null,
+  },
+}

@@ -96,7 +96,7 @@ export type OrderApplication = {
 // 內容：Order＋OrderApplication＋雙方暱稱頭像＋各階段截稿日
 export type OrderDetail = Order &
   OrderApplication & {
-    creator: OrderPartySummary
+    creator: OrderPartySummary & { is_open: boolean } // is_open：Amilu 燈，後端算好（data-model.md 5.1）；案件頁小卡的「接案中」標籤用
     commissioner: OrderPartySummary
     stages: { stage_no: StageNo; deadline: string }[] // 待報價時是空陣列
   }
