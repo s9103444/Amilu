@@ -3,6 +3,10 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/9
+
+- 報價（features.md 4.2）：創作者的同意勾選位置定為右欄排程卡下方、「確認並送出」正上方（Figma 沒畫，比照申請頁）。data-model.md 第 6 節 #18 同步改寫位置。
+
 ## 2026/12/8
 
 - API（api.md 2.3）：`POST /me/creator-onboarding/confirm` 補上不變式：已開通（`store_approved`）一定已手機驗證。規則本身不變，只是寫明；起因是假資料 `painter_01` 曾寫成未驗證卻已開通。

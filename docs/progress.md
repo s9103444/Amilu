@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**案件頁「待乙方報價」**（2026/12/7 開始）：第 0 輪 spec 完成；第 1 輪做到第 5 步（路由＋頁面骨架），下一步第 6 步（申請頁送出成功改跳案件頁）；第 2 輪左欄、第 3 輪右欄的對方小卡程式已寫（待瀏覽器確認），見下方「案件頁」。
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價大致完成（2026/12/9），剩紅字加乙方條件、各階段日曆 `min` 對齊前一列（問題 57）、瀏覽器確認；之後第 5 輪送出報價，見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
@@ -242,24 +242,40 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
 
 1. ✅ 第 0 輪 spec（2026/12/7）：features.md 4.2 補畫面與規則；api.md 定 `GET /orders/{id}`、`POST /orders/{id}/quote`；Figma 待同步記 data-model.md 第 6 節 #18
    - 決定：創作者報價加同意勾選（Figma 沒畫）；日期全部必填、開始日期不早於今天、依序不倒退；最終報價大於 0 的整數；排程方式顯示「三點分段製程」
-2. 🔄 第 1 輪 路由、型別、假資料（第 6、7 步還沒做）
+2. ✅ 第 1 輪 路由、型別、假資料（2026/12/9 完成）
    1. ✅ 型別（2026/12/7）：`OrderApplication`（案件頁比卡片多的欄位）、`OrderDetail`（＝`Order`＋`OrderApplication`＋雙方＋階段，`fetchOrderDetail` 回傳）；`types.ts` 每個型別上方改標【輸入】【輸出】【零件】【選項】【本機】
       - 決定維持拆開：`GET /orders` 不回申請內容，併進 `Order` 會讓列表型別和 API 對不上；假資料分兩處存只是暫時，接後端時 mock 整個刪掉
    2. ✅（2026/12/8）`mocks/order.ts` 最下面加 `MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication>`，填 `o_004`（Figma 595:6510：直式、全年齡、個人、預算 2000、期望 2026-11-30、訂金快照 `'30%'`、參考圖 `gameArt`／`characterArt`、開工完工日 null）；另補 `o_011`（創作者 `moon_sketch` 接案中、甲方 `im_temp_id`，橫式、商業、預算 3500），因為 `o_004` 的創作者 `painter_01` 沒開通也沒項目，申請流程做不出這筆，只能拿來測「暫不接案」
    3. ✅ `api.ts` 加 `fetchOrderDetail(orderId)`：從 `MOCK_ORDER_LIST` 找訂單、從 `MOCK_ORDER_APPLICATIONS` 找另一半；任一沒有、或登入者不是雙方之一 → `null`；回傳 `{ ...order, ...application, stages: [] }`；`creator` 另外帶 `is_open`（Amilu 燈，手動開放＋有項目＋已開通，data-model.md 5.1，`OrderDetail.creator` 型別同步加欄位）
    4. ✅ `createOrder` push 之後補寫 `MOCK_ORDER_APPLICATIONS[orderId]`：圖片 `URL.createObjectURL`、說明快照取 `item.description`、訂金快照取創作者 `deposit_percent`、開工完工日 null
    5. ✅ 路由 `orders/:orderId`（name `order-detail`，requiresAuth）＋`OrderDetailPage.vue` 骨架：載入中、找不到、標題與狀態、`viewerRole`（甲方／乙方）
-   6. ⬜ 申請頁送出成功改跳 `/orders/${result.order_id}`
-   7. ⬜ type-check＋瀏覽器確認：`im_temp_id`、`painter_01` 看得到 `/orders/o_004`，`moon_sketch` 看不到；`/orders/abc` 顯示找不到；新送出一筆申請會跳到它的案件頁
+   6. ✅（2026/12/9，彥廷自己改）申請頁送出成功改跳 `/orders/${result.order_id}`（`OrderApplyPage.vue` `onSubmit`）
+   7. ✅（2026/12/9）type-check 通過、瀏覽器五項確認：`im_temp_id`、`painter_01` 看得到 `/orders/o_004`，`moon_sketch` 看不到；`/orders/abc` 顯示找不到；新送出一筆申請會跳到它的案件頁
 3. 🔄 第 2 輪 左欄（雙方相同、唯讀）（2026/12/8，程式完成、type-check 通過，⬜ 待瀏覽器確認）：標題＋狀態標籤、規格表、同意紀錄、補充說明、參考圖，樣式照 Figma 595:6510
    - `FormCheckbox` 加 `disabled`（反灰、不能點）；同意紀錄用 `:model-value="true" disabled`
    - 參考圖縮圖點開 `ImagePreview`；`ImagePreview` 補了用法註解
-   - ⬜ 手機／平板版還沒做；⬜ `StepStatusTag` 是誤 import（`features` 不能互相 import），頁面沒用到，要刪掉
-4. 🔄 第 3 輪 右欄唯讀：對方小卡、`ScheduleCard` 唯讀（甲方「確認中」）、按鈕；`ScheduleCard` 補「不收訂金」
+   - ⬜ 手機／平板版還沒做；✅ 誤 import 的 `StepStatusTag` 已刪（2026/12/9）
+4. ✅ 第 3 輪 右欄唯讀（2026/12/9 完成，版面經彥廷瀏覽器確認）：對方小卡、`ScheduleCard` 唯讀（甲方「確認中」）、按鈕；`ScheduleCard` 補「不收訂金」
    - ✅ 對方小卡（2026/12/8，⬜ 待瀏覽器確認）：`otherUser` computed、`UserInfoBar`、Follow／查看專頁；對方是創作者才顯示 `OpenStatusTag`
-   - ⬜ 小卡「查看專頁」還沒接 `/users/:userId`；`Button size="sm"` 字級可能和 Figma（14px）不同
-   - ⬜ `ScheduleCard`、操作按鈕
-5. ⬜ 第 4 輪 創作者填報價：`ScheduleCard` 可編輯、日期與金額檢查、同意勾選
+   - ✅ 小卡「查看專頁」接 `/users/${otherUser.id}`（2026/12/9，type-check 通過、彥廷瀏覽器確認）；⬜ `Button size="sm"` 字級可能和 Figma（14px）不同
+   - ⬜ 第 4 輪做報價表單時決定：乙方填一半點「查看專頁」要不要擋（`onBeforeRouteLeave` confirm／新分頁開／不處理）；決定後寫進 features.md 4.2＋changelog
+   - ✅ `ScheduleCard` 唯讀版接上（2026/12/9，type-check 通過）：`quote_amount`、`work_start_date ?? ''`、`deadlines`（computed，`order.stages` 清單轉成 `{ stage_no: deadline }`）、`stage_plan_snapshot`、`depositPercent`（computed，`'30%'`→30、`'50%'`→50、`'無需先支付'`→0）；⬜ 瀏覽器確認
+   - ✅ 第 4 輪已加回 `:editable`：`viewerRole === '乙方' && order.status === 'awaiting-quote'`
+   - ✅ 操作按鈕（甲方「等待對方確認中」反灰＋「取消委託申請」，`v-if="viewerRole === '甲方'"`）；「取消委託申請」還沒接燈箱（4.8）；樣式 `.layout`／`.info-column`（右欄 300／420 照申請頁，Figma 未對）／`.action-buttons` 補好
+   - ⬜ 按鈕目前是兩組 `v-if`（甲方、乙方待報價）；做到「待甲方付款」再多一組時，改成 computed（身份＋狀態算出清單、模板 v-for）
+5. 🔄 第 4 輪 創作者填報價（2026/12/9，彥廷引導模式自己寫，程式完成、type-check 通過，⬜ 待瀏覽器確認）
+   - 草稿 `quote`／`startDate`／`deadlinesDraft`，`onMounted` 從訂單抄初始值；`ScheduleCard` 改 `v-model`
+   - `quoteError`（必填、大於 0、整數）、`stageNos`、`dateError`（全部必填、依序不倒退、開始不早於今天，`todayString()` 用本地時間）
+   - 同意勾選 `agreed`＋`FormCheckbox`，位置定為排程卡下方、送出正上方（spec 4.2＋changelog 12/9）
+   - `canSubmit` ＝ 兩個錯誤都是 `''` 且已勾；乙方按鈕「確認並送出」（`:disabled="!canSubmit"`，還沒接點擊）＋「取消委託」（還沒接 4.8 燈箱）
+   - ✅ 紅字顯示：排程卡下方兩個 `<p class="text-note submit-error">`（`quoteError`、`dateError`），樣式 `.submit-error` 紅字
+   - ⬜ **紅字的 `v-if` 還沒加乙方條件**（第 96、97 行）：甲方打開頁面 `quote` 是 null，會看到「請填寫最終報價」。要在前面加 `viewerRole === '乙方' && order.status === 'awaiting-quote' &&`
+   - ℹ️ 一進頁面還沒填就會出現紅字（欄位都空）；按鈕反灰時紅字是唯一提示，先這樣
+   - ✅ 日曆擋過去的日期：`StageDeadlineRow` 加選填 prop `minDate`（接 `<input type="date" :min>`），`ScheduleCard` 加選填 `minDate` 往下傳，頁面傳 `:minDate="todayString()"`；原生框藏起來只能用日曆選，所以 `min` 擋得住；`dateError` 仍保留當第二道檢查
+   - ⬜ **下一步（問題 57）**：`ScheduleCard` 每個階段的 `min` 改成前一列日期：`v-for="(no, index) in stageNos"`＋`stageMin(index)`（第一個階段對齊 `startDate.value`，其他對齊 `deadlines.value[stageNos.value[index - 1]]`，前一列沒填退回 `props.minDate`），模板 `:min-date="stageMin(index)"`
+   - ⬜ 頁面傳 prop 的寫法統一成 `:min-date`（現在是 `:minDate`，能用，只是和 `:stage-plan` 等不一致）
+   - ❓ `ScheduleCard` 同時改了報價框樣式：`.quote-input` 加 `min-width: 180px`、focus 外框改成 `--color-error-border`（錯誤色，可能讓人以為填錯）並拿掉 `outline-offset`，待彥廷確認是不是要這樣
+   - ⬜ 瀏覽器確認（`moon_sketch` 進 `/orders/o_011`，約稿管理還沒有入口要直接打網址）：日期與報價全對＋勾同意 → 按鈕亮；報價 0／1500.5、日期倒退 → 反灰＋紅字；日曆選不到今天以前；`im_temp_id` 看同一頁沒有勾選、沒有紅字
 6. ⬜ 第 5 輪 送出報價：`submitQuote`（假 `POST /orders/{id}/quote`）、`confirm`、送出後變「已報價待回覆」
 7. ⬜ 之後：取消委託燈箱（4.8）、平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕
 

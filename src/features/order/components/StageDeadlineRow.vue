@@ -15,6 +15,7 @@
         type="date"
         tabindex="-1"
         aria-hidden="true"
+        :min="minDate"
       />
       <button
         type="button"
@@ -56,6 +57,7 @@ withDefaults(
     label: string // 左邊文字，排程卡組好再傳進來
     editable: boolean // true＝創作者報價時可以選日期
     muted?: boolean // true＝唯讀時日期用灰字（只影響唯讀、有日期的樣子）
+    minDate?: string
   }>(),
   {
     muted: false,

@@ -465,7 +465,7 @@ async function onSubmit() {
     }
     clearTimeout(draftTimer)
     if (userId) await clearApplyDraft(userId)
-    router.push('/me/orders')
+    router.push(`/orders/${result.order_id}`)
   } finally {
     isSubmitting.value = false
   }

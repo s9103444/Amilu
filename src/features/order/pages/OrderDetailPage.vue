@@ -79,10 +79,42 @@
             </div>
             <div class="btns">
               <FollowButton size="xs" :followed="isFollowed" @click="isFollowed = !isFollowed" />
-              <Button variant="outline" size="sm">查看專頁</Button>
+              <Button variant="outline" size="sm" @click="router.push(`/users/${otherUser.id}`)"
+                >查看專頁</Button
+              >
             </div>
           </div>
-          <div></div>
+          <ScheduleCard
+            v-model:quote-amount="quote"
+            v-model:start-date="startDate"
+            v-model:deadlines="deadlinesDraft"
+            :stage-plan="order.stage_plan_snapshot"
+            :deposit-percent="depositPercent"
+            :editable="viewerRole === '乙方' && order.status === 'awaiting-quote'"
+            :minDate="todayString()"
+          />
+          <p v-if="quoteError !== ''" class="text-note submit-error">{{ quoteError }}</p>
+          <p v-if="dateError !== ''" class="text-note submit-error">{{ dateError }}</p>
+          <FormCheckbox
+            v-if="viewerRole === '乙方' && order.status === 'awaiting-quote'"
+            v-model="agreed"
+            class="form-checkbox"
+          >
+            <span class="text-note agree-text"
+              >我已閱讀並同意<span class="terms-link">《服務條款》與本委託授權條款</span></span
+            >
+          </FormCheckbox>
+          <div v-if="viewerRole === '甲方'" class="action-buttons">
+            <Button disabled>等待對方確認中</Button>
+            <Button variant="outline">取消委託申請</Button>
+          </div>
+          <div
+            v-if="viewerRole === '乙方' && order.status === 'awaiting-quote'"
+            class="action-buttons"
+          >
+            <Button :disabled="!canSubmit">確認並送出</Button>
+            <Button variant="outline">取消委託</Button>
+          </div>
         </div>
       </div>
       <ImagePreview
@@ -96,11 +128,11 @@
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted, computed } from 'vue'
 import { fetchOrderDetail } from '@/features/order/api'
 import { useAuthStore } from '@/features/account/store'
-import type { OrderDetail } from '@/features/order/types'
+import type { OrderDetail, StageNo } from '@/features/order/types'
 import { formatDate } from '@/features/order/formatDate'
 
 // 左欄：標題旁的狀態標籤、參考圖
@@ -115,10 +147,10 @@ import FollowButton from '@/shared/components/FollowButton.vue'
 import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import FormCheckbox from '@/shared/components/FormCheckbox.vue'
 import OrderFloatingButton from '@/features/order/components/OrderFloatingButton.vue'
-import StepStatusTag from '@/features/profile/components/StepStatusTag.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 const orderId = String(route.params.orderId)
 
 const isLoading = ref(true)
@@ -127,9 +159,19 @@ const order = ref<OrderDetail | null>(null)
 const previewIndex = ref<number | null>(null)
 
 const isFollowed = ref(false)
+const agreed = ref(false)
+
+const quote = ref<number | null>(null)
+const startDate = ref('')
+const deadlinesDraft = ref<Partial<Record<StageNo, string>>>({})
 
 onMounted(async () => {
   order.value = await fetchOrderDetail(orderId)
+
+  quote.value = order.value?.quote_amount ?? null
+  startDate.value = order.value?.work_start_date ?? ''
+  deadlinesDraft.value = { ...deadlines.value }
+
   isLoading.value = false
 })
 
@@ -152,17 +194,145 @@ const otherUser = computed(() => {
     return order.value.creator
   } else return null
 })
+
+const deadlines = computed(() => {
+  const result: Partial<Record<StageNo, string>> = {}
+  if (!order.value) return result
+  order.value.stages.forEach((stage) => {
+    result[stage.stage_no] = stage.deadline
+  })
+  return result
+})
+
+const depositPercent = computed(() => {
+  const data = order.value?.deposit_percent_snapshot
+  if (data === '30%' || data === '50%') {
+    return Number(data.replaceAll('%', ''))
+  }
+  if (data === '無需先支付') {
+    return 0
+  }
+  return 0
+})
+
+const quoteError = computed(() => {
+  if (quote.value === null) return '請填寫最終報價'
+  if (quote.value <= 0) return '最終報價要大於 0'
+  if (!Number.isInteger(quote.value)) return '最終報價要是整數'
+
+  return ''
+})
+
+const stageNos = computed<StageNo[]>(() => {
+  if (order.value?.stage_plan_snapshot === '三點分段') return [1, 4, 5]
+  return [1, 2, 3, 4, 5]
+})
+
+const dateError = computed(() => {
+  if (!startDate.value) return '請將所有日期填寫完成'
+  let previous = startDate.value
+  for (const no of stageNos.value) {
+    const current = deadlinesDraft.value[no]
+    if (!current) return '請將所有日期填寫完成'
+    if (current < previous) return '每個日期不得早於前一個'
+    previous = current
+  }
+  if (startDate.value < todayString()) return '開始日期不得早於今日'
+  return ''
+})
+
+function todayString() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+const canSubmit = computed(() => dateError.value === '' && quoteError.value === '' && agreed.value)
 </script>
 
 <style lang="scss" scoped>
-.layout {
-  display: flex;
-}
+@use '@/styles/breakpoints' as bp;
 
-// 左欄：白色大卡（Figma 595:6543）
-.content-column {
+// 頁面外框：左右留白由 DefaultLayout 的 .container 管，這裡只管上下與麵包屑到主體的間距
+.content-is-found {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+  color: var(--color-text-primary);
+}
+.content-is-loading,
+.content-not-found {
+  padding-block: var(--space-8);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.breadcrumb {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+// 主體：手機上下排（右欄在上，和申請頁一致），平板以上左右排，左右間距 24
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  @include bp.tablet-up {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+// 右欄：對方小卡、委託排程、按鈕直排，間距 24；手機排在左欄上面
+.info-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  order: -1;
+
+  @include bp.tablet-up {
+    position: sticky;
+    top: 20px;
+    order: 0;
+    flex-shrink: 0;
+    width: 300px;
+  }
+
+  @include bp.desktop-up {
+    width: 420px;
+  }
+}
+
+// 乙方報價的錯誤紅字（排程卡下方、同意勾選上方），同申請頁
+.submit-error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+// 乙方同意勾選（排程卡下方、送出按鈕正上方，features.md 4.2）：灰字，條款名稱加底線，同申請頁
+.agree-text {
+  display: block;
+  color: var(--color-text-secondary);
+}
+.terms-link {
+  text-decoration: underline;
+}
+
+// 甲方底下兩顆按鈕：直排，各佔滿寬
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// 左欄：白色大卡（Figma 595:6543）；吃掉右欄以外的寬度
+.content-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0; // 內容太寬時允許縮，不撐破版面
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-card);

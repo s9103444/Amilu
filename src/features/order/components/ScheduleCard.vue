@@ -11,7 +11,12 @@
     <!-- ② 時程：每列左邊的灰點由 StageDeadlineRow 畫，點和點之間的直線由這裡的 li 畫 -->
     <ul class="timeline">
       <li class="timeline-item">
-        <StageDeadlineRow v-model="startDate" label="開始日期" :editable="editable" />
+        <StageDeadlineRow
+          v-model="startDate"
+          label="開始日期"
+          :editable="editable"
+          :minDate="minDate"
+        />
       </li>
       <!-- 每個階段一列：三點分段跑 1、4、5，五點分段跑 1～5 -->
       <!-- 已報價時中間各階段的日期是灰字（只供參考），開始日期和截稿日期是黑字（Figma 590:369） -->
@@ -21,6 +26,7 @@
           :label="stageRowLabel(no)"
           :editable="editable"
           :muted="no !== 5"
+          :minDate="minDate"
         />
       </li>
     </ul>
@@ -54,10 +60,10 @@
           class="quote-field"
           type="number"
           inputmode="numeric"
-          min="0"
           aria-label="最終報價"
           :value="quoteAmount"
           @input="onQuoteInput"
+          min="0"
         />
       </label>
       <span v-else-if="quoteAmount !== null" class="text-title value">
@@ -112,6 +118,7 @@ const props = withDefaults(
     stagePlan: '三點分段' | '五點分段' // ORDER.stage_plan_snapshot
     editable?: boolean // 沒寫就是唯讀
     depositPercent: number // ORDER.deposit_percent_snapshot
+    minDate?: string
   }>(),
   {
     editable: false,
@@ -277,6 +284,7 @@ function onQuoteInput(event: Event) {
 .quote-input {
   display: flex;
   align-items: center;
+  min-width: 180px;
   gap: 0.3em;
   padding: 7px 15px;
   border: 1px solid var(--color-border-strong);
@@ -288,8 +296,8 @@ function onQuoteInput(event: Event) {
 
 // 點輸入框任何地方都看得到外框（數字欄本身不畫框）
 .quote-input:focus-within {
-  outline: 2px solid var(--color-bg-inverse);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-error-border);
+  // outline-offset: 2px;
 }
 
 // 數字欄寬度跟著內容長；不支援 field-sizing 的瀏覽器先給 6 個字寬
