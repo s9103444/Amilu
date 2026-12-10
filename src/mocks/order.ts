@@ -9,6 +9,7 @@ import type {
   OrderListItem,
   OrderStage,
   OrderApplication,
+  StageNo,
 } from '@/features/order/types'
 import { MOCK_USERS } from '@/mocks/user'
 import gameArt from '@/assets/purpose/game-art.webp'
@@ -448,3 +449,9 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
     work_end_date: null,
   },
 }
+
+// 案件頁的階段交稿日，用 order_id 對應；待報價的案件還沒有，所以一開始是空的
+// 創作者送出報價（submitQuote）時寫進來，fetchOrderDetail 再讀出來；重新整理後消失
+// 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
+export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadline: string }[]> =
+  {}

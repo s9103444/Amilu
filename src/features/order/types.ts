@@ -140,6 +140,17 @@ export type NewOrder = {
 // 【輸出】createOrder() 回傳｜成功給新案件編號，失敗給錯誤文字
 export type CreateOrderResult = { ok: true; order_id: string } | { ok: false; message: string }
 
+// 【輸入】submitQuote() 的參數｜案件頁創作者按「確認並送出」
+// 內容：最終報價＋開始日期＋每個階段的交稿日；截稿日＝最後一階段的 deadline，不另送（api.md）
+export type NewQuote = {
+  quote_amount: number // 大於 0 的整數
+  work_start_date: string // 'YYYY-MM-DD'
+  stages: { stage_no: StageNo; deadline: string }[] // 五點 1～5、三點 1／4／5
+}
+
+// 【輸出】submitQuote() 回傳｜成功不用帶東西（頁面本來就知道是哪筆），失敗給錯誤文字
+export type SubmitQuoteResult = { ok: true } | { ok: false; message: string }
+
 // 【本機】申請頁草稿，存在 IndexedDB｜applyDraft.ts、OrderApplyPage 用
 // 內容：和表單欄位一樣，但數字和日期還是字串（還沒驗證）
 export type ApplyDraft = {

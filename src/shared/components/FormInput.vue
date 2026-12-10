@@ -205,7 +205,7 @@ function dateOnClick() {
   }
 }
 .input:not(.input--error, .input--readonly):focus {
-  border: 1px solid var(--color-text-secondary);
+  border: 1px solid var(--color-input-focus);
 }
 .input--error {
   border: 2px solid var(--color-error-border);

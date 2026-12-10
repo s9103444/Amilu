@@ -9,11 +9,13 @@ import type {
   OrderListItem,
   OrderStatus,
   OrderDetail,
+  NewQuote,
+  SubmitQuoteResult,
 } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
 import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
-import { MOCK_ORDER_APPLICATIONS } from '@/mocks/order'
+import { MOCK_ORDER_APPLICATIONS, MOCK_ORDER_DETAIL_STAGES } from '@/mocks/order'
 
 // 進行中／歷史怎麼分：features.md 3.7（歷史＝三種終態）
 const ONGOING_STATUSES: OrderStatus[] = ['awaiting-quote', 'awaiting-payment', 'in-progress'] // 進行中的 3 種
@@ -162,6 +164,27 @@ export async function fetchOrderDetail(orderId: string): Promise<OrderDetail | n
     ...theOrder,
     ...theOrderApplication,
     creator: { ...theOrder.creator, is_open: isOpen },
-    stages: [], //待報價還沒有階段，做到付款中、製作中時要改成從階段資料取
+    stages: MOCK_ORDER_DETAIL_STAGES[orderId] ?? [], // 送出報價（submitQuote）後才有，待報價時是空陣列
   }
+}
+
+// 【案件頁創作者按「確認並送出」並確認後呼叫】檢查 → 寫入報價、階段交稿日，狀態改「待甲方付款」
+// 後端好了改成呼叫 POST /orders/{id}/quote（api.md）；假資料直接改 mock 物件，重新整理後消失
+export async function submitQuote(orderId: string, data: NewQuote): Promise<SubmitQuoteResult> {
+  const me = useAuthStore().currentUser
+  if (!me) return { ok: false, message: '請先登入帳戶' }
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return { ok: false, message: '找不到這筆案件' }
+  if (theOrder.creator_id !== me.id) return { ok: false, message: '只有這筆案件的創作者可以報價' }
+  if (theOrder.status !== 'awaiting-quote') return { ok: false, message: '這筆案件目前無法報價' }
+
+  theOrder.quote_amount = data.quote_amount
+  theOrder.status = 'awaiting-payment' //待甲方付款
+  theOrderApplication.work_start_date = data.work_start_date
+  theOrderApplication.work_end_date = data.stages[data.stages.length - 1]?.deadline ?? null
+  MOCK_ORDER_DETAIL_STAGES[orderId] = data.stages
+
+  return { ok: true }
 }

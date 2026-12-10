@@ -71,7 +71,7 @@ withDefaults(
   resize: vertical;
 }
 .textarea:focus {
-  border: 1px solid var(--color-text-secondary);
+  border: 1px solid var(--color-input-focus);
 }
 .note {
   color: var(--color-text-secondary);

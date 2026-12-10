@@ -16,6 +16,7 @@
         tabindex="-1"
         aria-hidden="true"
         :min="minDate"
+        :disabled="disabled"
       />
       <button
         type="button"
@@ -23,7 +24,7 @@
         :aria-label="`${label}：選擇日期`"
         @click="showPick"
       >
-        <span class="text-caption" :class="date ? 'date-text' : 'pending'">
+        <span class="text-small" :class="date ? 'date-text' : 'pending'">
           {{ date ? dateFormat : '確認中' }}
         </span>
         <img class="calendar" :src="base + 'icons/calendar.svg'" alt="" />
@@ -58,9 +59,11 @@ withDefaults(
     editable: boolean // true＝創作者報價時可以選日期
     muted?: boolean // true＝唯讀時日期用灰字（只影響唯讀、有日期的樣子）
     minDate?: string
+    disabled?: boolean
   }>(),
   {
     muted: false,
+    disabled: false,
   },
 )
 const date = defineModel<string>({ default: '' })
@@ -156,6 +159,12 @@ function showPick() {
 .date-button:focus-visible {
   outline: 2px solid var(--color-bg-inverse);
   outline-offset: 2px;
+}
+
+// 鎖住（前一列還沒選日期）：變淡、滑鼠變禁止符號，同 Button 的 disabled
+.date-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .calendar {

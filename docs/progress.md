@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價大致完成（2026/12/9），剩紅字加乙方條件、各階段日曆 `min` 對齊前一列（問題 57）、瀏覽器確認；之後第 5 輪送出報價，見下方「案件頁」。
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價進行中（api 與 `onSubmit` 完成，剩按鈕 `@click`＋失敗訊息顯示），見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
@@ -269,14 +269,24 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
    - 同意勾選 `agreed`＋`FormCheckbox`，位置定為排程卡下方、送出正上方（spec 4.2＋changelog 12/9）
    - `canSubmit` ＝ 兩個錯誤都是 `''` 且已勾；乙方按鈕「確認並送出」（`:disabled="!canSubmit"`，還沒接點擊）＋「取消委託」（還沒接 4.8 燈箱）
    - ✅ 紅字顯示：排程卡下方兩個 `<p class="text-note submit-error">`（`quoteError`、`dateError`），樣式 `.submit-error` 紅字
-   - ⬜ **紅字的 `v-if` 還沒加乙方條件**（第 96、97 行）：甲方打開頁面 `quote` 是 null，會看到「請填寫最終報價」。要在前面加 `viewerRole === '乙方' && order.status === 'awaiting-quote' &&`
+   - ✅（2026/12/10）紅字改放進 `ScheduleCard` 的插槽，外層 `<div class="error-content">` 加 `v-if`：乙方 && 待報價 && (報價有錯 || 日期有錯)；甲方看不到、沒錯時不留空白
    - ℹ️ 一進頁面還沒填就會出現紅字（欄位都空）；按鈕反灰時紅字是唯一提示，先這樣
    - ✅ 日曆擋過去的日期：`StageDeadlineRow` 加選填 prop `minDate`（接 `<input type="date" :min>`），`ScheduleCard` 加選填 `minDate` 往下傳，頁面傳 `:minDate="todayString()"`；原生框藏起來只能用日曆選，所以 `min` 擋得住；`dateError` 仍保留當第二道檢查
-   - ⬜ **下一步（問題 57）**：`ScheduleCard` 每個階段的 `min` 改成前一列日期：`v-for="(no, index) in stageNos"`＋`stageMin(index)`（第一個階段對齊 `startDate.value`，其他對齊 `deadlines.value[stageNos.value[index - 1]]`，前一列沒填退回 `props.minDate`），模板 `:min-date="stageMin(index)"`
-   - ⬜ 頁面傳 prop 的寫法統一成 `:min-date`（現在是 `:minDate`，能用，只是和 `:stage-plan` 等不一致）
-   - ❓ `ScheduleCard` 同時改了報價框樣式：`.quote-input` 加 `min-width: 180px`、focus 外框改成 `--color-error-border`（錯誤色，可能讓人以為填錯）並拿掉 `outline-offset`，待彥廷確認是不是要這樣
+   - ✅（2026/12/10）每個階段的日曆 `min` 對齊前一列：`ScheduleCard` 的 `previousDate(index)`，`:min-date="previousDate(index) || minDate"`；前一列沒選時 `:disabled` 鎖住（`StageDeadlineRow` 加 `disabled` prop），只能由上往下選
+   - ✅（2026/12/10）頁面傳 prop 統一成 `:min-date`
+   - ✅（2026/12/10）focus 外框定案：新增 token `--color-input-focus`（＝orange-30），全站文字輸入框統一（FormInput、FormTextarea、SearchBar、ChatRoom、報價框）；spec design-spec＋changelog 已記。報價框 placeholder 用 `--color-placeholder`
    - ⬜ 瀏覽器確認（`moon_sketch` 進 `/orders/o_011`，約稿管理還沒有入口要直接打網址）：日期與報價全對＋勾同意 → 按鈕亮；報價 0／1500.5、日期倒退 → 反灰＋紅字；日曆選不到今天以前；`im_temp_id` 看同一頁沒有勾選、沒有紅字
-6. ⬜ 第 5 輪 送出報價：`submitQuote`（假 `POST /orders/{id}/quote`）、`confirm`、送出後變「已報價待回覆」
+   - ✅（2026/12/10）版面與樣式：手機版對方小卡排最上（`.info-column` 手機 `display: contents`＋小卡 `order: -1`）；平板以上左欄白底 `align-self: stretch` 撐到底；`UserInfoBar` 在這頁用 `:deep` 調大（手機 60px 頭像）；紅字改用 `ScheduleCard` 插槽放進卡片底部
+   - ✅（2026/12/10）題外：footer 字級各升一級（`text-small`／`text-note`），拿掉自訂 8px
+6. 🔄 第 5 輪 送出報價（2026/12/10，彥廷引導模式自己寫，type-check 通過）
+   - ✅ 型別：`NewQuote`（【輸入】`quote_amount`、`work_start_date`、`stages[]`；截稿日＝最後一階段，不另送）、`SubmitQuoteResult`（`{ ok: true }｜{ ok: false; message }`）
+   - ✅ 假資料 `mocks/order.ts` 加 `MOCK_ORDER_DETAIL_STAGES`（用 order_id 存階段交稿日，一開始空的）
+   - ✅ `api.ts` 加 `submitQuote(orderId, data)`：沒登入／找不到／不是創作者／狀態不是待報價 → 回失敗訊息；通過就改 `quote_amount`、`status = 'awaiting-payment'`、開始與截稿日、存階段
+   - ✅ `fetchOrderDetail` 的 `stages` 改讀 `MOCK_ORDER_DETAIL_STAGES[orderId] ?? []`
+   - ✅ 頁面 `buildQuote()`（`stageNos.map` 把 `deadlinesDraft` 物件轉成陣列）、`submitError`、`onSubmit()`（`canSubmit` 防線 → `confirm` → `submitQuote` → 失敗存訊息／成功重讀訂單）
+   - ⬜ **下一步**：「確認並送出」接 `@click="onSubmit"`；`submitError` 顯示在按鈕附近（`v-if`＋`.submit-error` 樣式可沿用）
+   - ⬜ 送出後畫面：狀態變「待甲方付款」，乙方要看到唯讀排程卡＋「等待對方確認中」（反灰）＋「取消委託」（features.md 4.2 最後一點）；目前兩組按鈕的 `v-if` 都只看 `awaiting-quote`，送出後乙方會沒有按鈕，要補一組或改成 computed（見第 3 輪那條 ⬜）
+   - ⬜ 瀏覽器確認（`moon_sketch` 進 `/orders/o_011`）：送出 → confirm → 卡片變唯讀、日期與金額還在；重新整理後回到待報價（假資料不保存，正常）
 7. ⬜ 之後：取消委託燈箱（4.8）、平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕
 
 ## 預定

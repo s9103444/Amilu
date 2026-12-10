@@ -10,7 +10,7 @@
           <div class="card">
             <div class="content-title">
               <span class="text-h3-m title">{{ order.item_title_snapshot }}</span>
-              <OrderStatusTag :status="order.status" />
+              <OrderStatusTag class="order-status-tag" :status="order.status" />
               <span class="text-small hint">唯讀</span>
             </div>
             <p class="text-small description">{{ order.item_description_snapshot }}</p>
@@ -66,6 +66,7 @@
           <div v-if="otherUser" class="other-party-information">
             <div class="party-header">
               <UserInfoBar
+                class="party-user"
                 :avatar-url="otherUser.avatar_url"
                 :name="otherUser.nickname"
                 :user-id="otherUser.id"
@@ -78,8 +79,17 @@
               />
             </div>
             <div class="btns">
-              <FollowButton size="xs" :followed="isFollowed" @click="isFollowed = !isFollowed" />
-              <Button variant="outline" size="sm" @click="router.push(`/users/${otherUser.id}`)"
+              <FollowButton
+                size="xs"
+                class="party-follow"
+                :followed="isFollowed"
+                @click="isFollowed = !isFollowed"
+              />
+              <Button
+                class="btn-check-profile"
+                variant="outline"
+                size="sm"
+                @click="router.push(`/users/${otherUser.id}`)"
                 >查看專頁</Button
               >
             </div>
@@ -91,19 +101,32 @@
             :stage-plan="order.stage_plan_snapshot"
             :deposit-percent="depositPercent"
             :editable="viewerRole === '乙方' && order.status === 'awaiting-quote'"
-            :minDate="todayString()"
-          />
-          <p v-if="quoteError !== ''" class="text-note submit-error">{{ quoteError }}</p>
-          <p v-if="dateError !== ''" class="text-note submit-error">{{ dateError }}</p>
+            :min-date="todayString()"
+          >
+            <!-- 放進排程卡底部（ScheduleCard 的插槽） -->
+            <div
+              class="error-content"
+              v-if="
+                viewerRole === '乙方' &&
+                order.status === 'awaiting-quote' &&
+                (quoteError !== '' || dateError !== '')
+              "
+            >
+              <p v-if="quoteError !== ''" class="text-small submit-error">* {{ quoteError }}</p>
+              <p v-if="dateError !== ''" class="text-small submit-error">* {{ dateError }}</p>
+            </div>
+          </ScheduleCard>
+
           <FormCheckbox
             v-if="viewerRole === '乙方' && order.status === 'awaiting-quote'"
             v-model="agreed"
             class="form-checkbox"
           >
-            <span class="text-note agree-text"
+            <span class="text-small agree-text"
               >我已閱讀並同意<span class="terms-link">《服務條款》與本委託授權條款</span></span
             >
           </FormCheckbox>
+
           <div v-if="viewerRole === '甲方'" class="action-buttons">
             <Button disabled>等待對方確認中</Button>
             <Button variant="outline">取消委託申請</Button>
@@ -130,9 +153,9 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted, computed } from 'vue'
-import { fetchOrderDetail } from '@/features/order/api'
+import { fetchOrderDetail, submitQuote } from '@/features/order/api'
 import { useAuthStore } from '@/features/account/store'
-import type { OrderDetail, StageNo } from '@/features/order/types'
+import type { OrderDetail, StageNo, NewQuote } from '@/features/order/types'
 import { formatDate } from '@/features/order/formatDate'
 
 // 左欄：標題旁的狀態標籤、參考圖
@@ -249,6 +272,32 @@ function todayString() {
 }
 
 const canSubmit = computed(() => dateError.value === '' && quoteError.value === '' && agreed.value)
+
+function buildQuote(): NewQuote {
+  return {
+    quote_amount: quote.value ?? 0,
+    work_start_date: startDate.value,
+    stages: stageNos.value.map((no) => ({
+      stage_no: no,
+      deadline: deadlinesDraft.value[no] ?? '',
+    })),
+  }
+}
+
+const submitError = ref('')
+
+async function onSubmit() {
+  if (!canSubmit.value) return
+  const okSubmit = window.confirm('是否確定報價？送出後不得作更改')
+  if (!okSubmit) return
+  submitError.value = ''
+  const result = await submitQuote(orderId, buildQuote())
+  if (!result.ok) {
+    submitError.value = result.message
+    return
+  }
+  order.value = await fetchOrderDetail(orderId)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -287,15 +336,14 @@ const canSubmit = computed(() => dateError.value === '' && quoteError.value === 
 
 // 右欄：對方小卡、委託排程、按鈕直排，間距 24；手機排在左欄上面
 .info-column {
-  display: flex;
+  display: contents;
   flex-direction: column;
   gap: var(--space-3);
-  order: -1;
 
   @include bp.tablet-up {
     position: sticky;
     top: 20px;
-    order: 0;
+    display: flex;
     flex-shrink: 0;
     width: 300px;
   }
@@ -337,6 +385,9 @@ const canSubmit = computed(() => dateError.value === '' && quoteError.value === 
   padding: var(--space-5);
   border-radius: var(--radius-card);
   background: var(--color-bg-card);
+  @include bp.tablet-up {
+    align-self: stretch;
+  }
 }
 // 標題區：標題＋狀態標籤靠左，「唯讀」標籤靠右，下面是項目說明
 .card {
@@ -358,6 +409,7 @@ const canSubmit = computed(() => dateError.value === '' && quoteError.value === 
   border-radius: 999px;
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 .description {
   color: var(--color-text-secondary);
@@ -426,18 +478,47 @@ const canSubmit = computed(() => dateError.value === '' && quoteError.value === 
 }
 // 右欄：對方小卡（Figma 595:6595）白底大圓角卡，上面人資訊條、下面兩顆按鈕並排
 .other-party-information {
+  order: -1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-card);
   background: var(--color-bg-card);
+  @include bp.tablet-up {
+    order: 0;
+  }
 }
 .party-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+// 對方小卡的人資訊條：只在這頁放大，跟下方按鈕比例才對（UserInfoBar 預設是卡片用的小尺寸）
+// 頭像 28 → 40；暱稱 text-small → caption 字級；@ID text-note → small 字級
+.party-user :deep(.avatar) {
+  width: 60px;
+  height: 60px;
+}
+.party-user :deep(.name) {
+  font-size: var(--fs-body);
+}
+.party-user :deep(.user-id) {
+  font-size: var(--fs-caption);
+}
+@include bp.tablet-up {
+  .party-user :deep(.avatar) {
+    width: 40px;
+    height: 40px;
+  }
+  .party-user :deep(.name) {
+    font-size: var(--fs-caption);
+  }
+  .party-user :deep(.user-id) {
+    font-size: var(--fs-small);
+  }
+}
+
 .btns {
   display: flex;
   gap: 12px;
@@ -446,5 +527,20 @@ const canSubmit = computed(() => dateError.value === '' && quoteError.value === 
     flex: 1;
     width: auto;
   }
+}
+
+.party-follow:deep(span) {
+  font-size: var(--fs-caption);
+}
+// 排程卡底部的錯誤紅字（放在 ScheduleCard 插槽裡，和上面說明的間距由卡片的 gap 管）
+.error-content {
+  display: flex;
+  gap: 10px;
+}
+.btn-check-profile {
+  border-radius: 12px;
+}
+.order-status-tag {
+  font-size: var(--fs-small);
 }
 </style>

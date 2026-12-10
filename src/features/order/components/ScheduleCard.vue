@@ -20,13 +20,14 @@
       </li>
       <!-- 每個階段一列：三點分段跑 1、4、5，五點分段跑 1～5 -->
       <!-- 已報價時中間各階段的日期是灰字（只供參考），開始日期和截稿日期是黑字（Figma 590:369） -->
-      <li v-for="no in stageNos" :key="no" class="timeline-item">
+      <li v-for="(no, index) in stageNos" :key="no" class="timeline-item">
         <StageDeadlineRow
           v-model="deadlines[no]"
           :label="stageRowLabel(no)"
           :editable="editable"
           :muted="no !== 5"
-          :minDate="minDate"
+          :min-date="previousDate(index) || minDate"
+          :disabled="!previousDate(index)"
         />
       </li>
     </ul>
@@ -54,8 +55,8 @@
     <!-- ④ 最終報價：能改是輸入框；唯讀有值是大字，沒值是灰色「確認中」 -->
     <div class="quote-row">
       <span class="text-body quote-label">最終報價</span>
-      <label v-if="editable" class="text-title quote-input">
-        <span>NT$</span>
+      <label v-if="editable" class="text-body quote-input">
+        <span class="unit-text">NT$</span>
         <input
           class="quote-field"
           type="number"
@@ -63,6 +64,7 @@
           aria-label="最終報價"
           :value="quoteAmount"
           @input="onQuoteInput"
+          placeholder="請輸入數字"
           min="0"
         />
       </label>
@@ -80,6 +82,9 @@
           : '確認報價並送出付款資訊後，3 天內未完成匯款，本次委託將自動取消。'
       }}
     </p>
+
+    <!-- ⑥ 插槽：使用的頁面放進卡片底部的內容（案件頁放報價的錯誤紅字）；沒傳就什麼都不顯示 -->
+    <slot></slot>
   </div>
 </template>
 
@@ -100,6 +105,7 @@
   :deposit-percent="30"
   editable
 />
+插槽：標籤中間放的內容會排在卡片最底下（案件頁放報價的錯誤紅字），沒放就沒有
 deadlines 用 stage_no 當鑰匙，例如三點分段 { 1: '2026-10-11', 4: '2026-10-20', 5: '2026-11-30' }
 */
 import StageDeadlineRow from '@/features/order/components/StageDeadlineRow.vue'
@@ -174,6 +180,13 @@ function onQuoteInput(event: Event) {
     quoteAmount.value = Number(text)
   }
 }
+
+function previousDate(index: number) {
+  if (index === 0) return startDate.value
+  const previousNo = stageNos.value[index - 1]
+  if (!previousNo) return ''
+  return deadlines.value[previousNo]
+}
 </script>
 
 <style lang="scss" scoped>
@@ -181,10 +194,10 @@ function onQuoteInput(event: Event) {
 .schedule-card {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 32px;
-  border-radius: 24px;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
   background: var(--color-bg-page);
 }
 
@@ -286,8 +299,8 @@ function onQuoteInput(event: Event) {
   align-items: center;
   min-width: 180px;
   gap: 0.3em;
-  padding: 7px 15px;
-  border: 1px solid var(--color-border-strong);
+  padding: 7px 10px;
+  border: 1px solid var(--color-text-secondary);
   border-radius: 10px;
   background: var(--color-bg-page);
   color: var(--color-text-primary);
@@ -296,8 +309,7 @@ function onQuoteInput(event: Event) {
 
 // 點輸入框任何地方都看得到外框（數字欄本身不畫框）
 .quote-input:focus-within {
-  outline: 2px solid var(--color-error-border);
-  // outline-offset: 2px;
+  outline: 2px solid var(--color-input-focus);
 }
 
 // 數字欄寬度跟著內容長；不支援 field-sizing 的瀏覽器先給 6 個字寬
@@ -311,6 +323,7 @@ function onQuoteInput(event: Event) {
   background: none;
   color: inherit;
   font: inherit;
+  font-weight: normal;
   appearance: textfield; // 拿掉數字欄右邊的上下箭頭
   field-sizing: content;
 
@@ -318,6 +331,9 @@ function onQuoteInput(event: Event) {
   &::-webkit-outer-spin-button {
     margin: 0;
     appearance: none;
+  }
+  &::placeholder {
+    color: var(--color-placeholder);
   }
 }
 
@@ -332,5 +348,8 @@ function onQuoteInput(event: Event) {
 .note {
   margin: 0;
   white-space: normal;
+}
+.unit-text {
+  color: var(--color-text-secondary);
 }
 </style>

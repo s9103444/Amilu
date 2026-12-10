@@ -250,6 +250,10 @@ function onPickImage(event: Event) {
   color: var(--color-text-primary);
   font-family: inherit; // input 預設不繼承字體
 }
+// focus 時的框，全站文字輸入框統一色（沒寫的話瀏覽器會畫預設的藍框）
+.type-text-area:focus {
+  outline: 2px solid var(--color-input-focus);
+}
 .type-text-area::placeholder {
   color: var(--color-placeholder);
 }

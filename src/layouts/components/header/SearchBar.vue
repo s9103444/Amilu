@@ -44,7 +44,7 @@ function onSubmit() {
   border: 1px solid var(--color-border);
   background: var(--color-bg-subtle);
   &:focus-within {
-    border-color: var(--color-text-secondary);
+    border-color: var(--color-input-focus);
   }
 }
 .layout {

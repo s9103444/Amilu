@@ -134,6 +134,9 @@
   // 付款方案卡「已選擇」小標的底（Figma 600:122），字用 --color-text-on-dark
   --color-selected-badge-bg: var(--accent-orange);
   --color-error-border: var(--accent-orange-30);
+  // 文字輸入框 focus 時的框（FormInput、FormTextarea、SearchBar、ChatRoom、排程卡報價欄）。
+  // 和錯誤框同色、語意不同；彥廷 2026/12/10 決定全站統一
+  --color-input-focus: var(--accent-orange-30);
   // 狀態標籤：顏色跟錯誤一樣是橘色，但語意是狀態，不是錯誤
   --color-status-open: var(--accent-orange); // 接案狀態標籤「接案中」
   --color-status-waiting: var(--accent-orange); // 案件狀態標籤「等待某一方動作」的字
