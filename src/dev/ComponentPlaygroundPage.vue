@@ -189,6 +189,16 @@
       <p>info</p>
       <OrderFloatingButton status="info" />
     </section>
+    <section>
+      <h2>CancelOrderLightbox</h2>
+      <Button @click="showCancel = true">打開取消委託燈箱</Button>
+      <p>送出的原因：{{ cancelReason }}</p>
+      <CancelOrderLightbox
+        v-if="showCancel"
+        @close="showCancel = false"
+        @submit="(reason) => ((cancelReason = reason), (showCancel = false))"
+      />
+    </section>
     <br />
     <section>
       <h2>FormInput</h2>
@@ -1130,6 +1140,7 @@ import TabBar from '@/shared/components/TabBar.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import GoogleAuthButton from '@/features/account/components/GoogleAuthButton.vue'
 import OrderFloatingButton from '@/features/order/components/OrderFloatingButton.vue'
+import CancelOrderLightbox from '@/features/order/components/CancelOrderLightbox.vue'
 import OrderStatusTag from '@/features/order/components/OrderStatusTag.vue'
 import StageTag from '@/features/order/components/StageTag.vue'
 import StageProgress from '@/features/order/components/StageProgress.vue'
@@ -1201,6 +1212,8 @@ const chatMessage = ref([...MOCK_MESSAGES])
 const description = ref('')
 const limitedDescription = ref('')
 const optionalDescription = ref('')
+const showCancel = ref(false)
+const cancelReason = ref('')
 const category = ref('2')
 const purpose = ref('')
 const pickedCategory = ref('')

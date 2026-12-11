@@ -127,17 +127,40 @@
             >
           </FormCheckbox>
 
-          <div v-if="viewerRole === '甲方'" class="action-buttons">
+          <!-- 【甲方｜待乙方報價】等乙方報價，只能取消 -->
+          <div
+            v-if="viewerRole === '甲方' && order.status === 'awaiting-quote'"
+            class="action-buttons"
+          >
             <Button disabled>等待對方確認中</Button>
-            <Button variant="outline">取消委託申請</Button>
+            <Button variant="outline" @click="showCancel = true">取消委託申請</Button>
           </div>
+          <!-- 【甲方｜待甲方付款】乙方已報價。點「前往付款」→ 付款資訊頁（spec 4.3） -->
+          <div
+            v-if="viewerRole === '甲方' && order.status === 'awaiting-payment'"
+            class="action-buttons"
+          >
+            <Button @click="router.push(`/orders/${orderId}/payment`)">前往付款</Button>
+            <Button variant="outline" @click="showCancel = true">取消委託申請</Button>
+          </div>
+          <!-- 【乙方｜待乙方報價】填報價。點「確認並送出」→ onSubmit() → 成功後重讀訂單，狀態變 awaiting-payment，這組消失、換下面那組 -->
           <div
             v-if="viewerRole === '乙方' && order.status === 'awaiting-quote'"
             class="action-buttons"
           >
-            <Button :disabled="!canSubmit">確認並送出</Button>
-            <Button variant="outline">取消委託</Button>
+            <Button :disabled="!canSubmit" @click="onSubmit()">確認並送出</Button>
+            <Button variant="outline" @click="showCancel = true">取消委託</Button>
           </div>
+          <!-- 【乙方｜待甲方付款】已送出報價，等對方付款（spec 4.2 最後一點） -->
+          <div
+            v-if="viewerRole === '乙方' && order.status === 'awaiting-payment'"
+            class="action-buttons"
+          >
+            <Button disabled>等待對方確認中</Button>
+            <Button variant="outline" @click="showCancel = true">取消委託</Button>
+          </div>
+          <!-- onSubmit()（送出報價）或 onCancel()（取消委託）失敗時的訊息，顯示在按鈕下方 -->
+          <p v-if="submitError" class="text-small submit-error">{{ submitError }}</p>
         </div>
       </div>
       <ImagePreview
@@ -147,13 +170,16 @@
         @close="previewIndex = null"
       />
     </div>
+    <!-- 【取消流程①：上面三顆「取消委託（申請）」任一顆點下去 → showCancel = true → 燈箱掛上】
+         【取消流程②：燈箱按「送出」→ emit submit 帶原因 → onCancel(reason)】 -->
+    <CancelOrderLightbox v-if="showCancel" @close="showCancel = false" @submit="onCancel" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted, computed } from 'vue'
-import { fetchOrderDetail, submitQuote } from '@/features/order/api'
+import { fetchOrderDetail, submitQuote, cancelOrder } from '@/features/order/api'
 import { useAuthStore } from '@/features/account/store'
 import type { OrderDetail, StageNo, NewQuote } from '@/features/order/types'
 import { formatDate } from '@/features/order/formatDate'
@@ -169,6 +195,7 @@ import Button from '@/shared/components/Button.vue'
 import FollowButton from '@/shared/components/FollowButton.vue'
 import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import FormCheckbox from '@/shared/components/FormCheckbox.vue'
+import CancelOrderLightbox from '@/features/order/components/CancelOrderLightbox.vue'
 import OrderFloatingButton from '@/features/order/components/OrderFloatingButton.vue'
 
 const auth = useAuthStore()
@@ -187,6 +214,8 @@ const agreed = ref(false)
 const quote = ref<number | null>(null)
 const startDate = ref('')
 const deadlinesDraft = ref<Partial<Record<StageNo, string>>>({})
+
+const showCancel = ref(false)
 
 onMounted(async () => {
   order.value = await fetchOrderDetail(orderId)
@@ -297,6 +326,18 @@ async function onSubmit() {
     return
   }
   order.value = await fetchOrderDetail(orderId)
+}
+
+// 【取消流程③：燈箱送出後】呼叫 cancelOrder → 成功跳取消通知頁；失敗關燈箱、顯示訊息、重讀訂單（例如對方已先取消，狀態變了）
+async function onCancel(reason: string) {
+  const result = await cancelOrder(orderId, reason)
+  if (!result.ok) {
+    showCancel.value = false
+    submitError.value = result.message
+    order.value = await fetchOrderDetail(orderId)
+    return
+  }
+  router.push(`/orders/${orderId}/cancelled`)
 }
 </script>
 

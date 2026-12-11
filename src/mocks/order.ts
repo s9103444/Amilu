@@ -10,6 +10,7 @@ import type {
   OrderStage,
   OrderApplication,
   StageNo,
+  PaymentInfo,
 } from '@/features/order/types'
 import { MOCK_USERS } from '@/mocks/user'
 import gameArt from '@/assets/purpose/game-art.webp'
@@ -433,6 +434,7 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
     deposit_percent_snapshot: '30%',
     work_start_date: null,
     work_end_date: null,
+    cancel_reason: null,
   },
   o_011: {
     canvas_orientation: '橫式',
@@ -447,6 +449,7 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
     deposit_percent_snapshot: '30%',
     work_start_date: null,
     work_end_date: null,
+    cancel_reason: null,
   },
 }
 
@@ -455,3 +458,5 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
 export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadline: string }[]> =
   {}
+
+export const MOCK_PAYMENTS: Record<string, PaymentInfo> = {}

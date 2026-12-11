@@ -90,6 +90,7 @@ export type OrderApplication = {
   deposit_percent_snapshot: '30%' | '50%' | '無需先支付'
   work_start_date: string | null
   work_end_date: string | null
+  cancel_reason: string | null
 }
 
 // 【輸出】fetchOrderDetail() 回傳｜案件頁
@@ -151,6 +152,9 @@ export type NewQuote = {
 // 【輸出】submitQuote() 回傳｜成功不用帶東西（頁面本來就知道是哪筆），失敗給錯誤文字
 export type SubmitQuoteResult = { ok: true } | { ok: false; message: string }
 
+// 【輸出】cancelOrder() 回傳｜同 SubmitQuoteResult：成功不帶東西，失敗給錯誤文字
+export type CancelOrderResult = { ok: true } | { ok: false; message: string }
+
 // 【本機】申請頁草稿，存在 IndexedDB｜applyDraft.ts、OrderApplyPage 用
 // 內容：和表單欄位一樣，但數字和日期還是字串（還沒驗證）
 export type ApplyDraft = {
@@ -164,3 +168,21 @@ export type ApplyDraft = {
   expected_date: string // 'YYYY-MM-DD'，沒填是空字串
   reference_images: File[]
 }
+
+// 【選項】付款方案（ORDER.payment_plan）｜付款資訊頁二選一；訂金快照「無需先支付」時只能一次付清
+export type PaymentPlan = '先付訂金' | '一次付清'
+
+// 【輸出】fetchPayment() 回傳（GET /orders/{id}/payment）｜請前往完成付款頁
+// 內容：送出方案時產生的 ATM 虛擬帳號與應付金額；還沒送出方案時是 null
+export type PaymentInfo = {
+  payment_plan: PaymentPlan
+  amount: number // 這次要匯的金額：先付訂金＝訂金、一次付清＝最終報價
+  bank_code: string
+  bank_name: string
+  virtual_account: string
+  due_at: string // 付款期限，ISO 字串（送出方案當下＋3 天）
+}
+
+// 【輸出】submitPaymentPlan() 回傳｜失敗給錯誤文字
+export type SubmitPaymentPlanResult =
+  { ok: true; order_id: string } | { ok: false; message: string }

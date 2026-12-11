@@ -134,9 +134,8 @@
 | `GET /commission-items/{id}/apply-info` | 委託申請頁打開時要的資料（創作者設定＋這位創作者的所有項目），回應見下方 | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫) | `COMMISSION_ITEM`、`COMMISSION_ITEM_IMAGE`、`CREATOR_PROFILE`、`USER` |
 | `POST /orders`                                                                                                                         | 送出委託申請                                                                                                                                    | [4.1 委託申請頁](features.md#41-委託申請頁委託人填寫)                    | `ORDER`、`ORDER_REFERENCE_IMAGE`                      |
 | `POST /orders/{id}/quote`                                                                                                              | 創作者報價（金額、起訖日、各階段 deadline）                                                                                                     | [4.2 報價](features.md#42-報價創作者填寫)                                | `ORDER`                                               |
-| `POST /orders/{id}/confirm-quote`                                                                                                      | 委託人確認報價，進入付款流程                                                                                                                    | [4.3 付款頁](features.md#43-付款頁委託人)                                | `ORDER`                                               |
 | `GET /orders/{id}/payment`                                                                                                             | 取得付款資訊（虛擬帳號、銀行代碼、期限）                                                                                                        | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`                                             |
-| `POST /orders/{id}/payment/plan`                                                                                                       | 選擇付款方案（先付訂金／一次付清）                                                                                                              | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER.payment_plan`                       |
+| `POST /orders/{id}/payment/plan`                                                                                                       | 甲方在付款資訊頁按「確認送出」：選定付款方案、記同意時間、產生虛擬帳號（2026/12/11 併入原 `confirm-quote`）                                                                                                              | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER.payment_plan`                       |
 | `POST /orders/{id}/payment/actions`<br>body `{ "action": "notify_paid" \| "simulate_paid" }`                                           | 「通知已付款」／「模擬入帳」（demo，契約成立）合併成一個 action 參數的 API（已定案，見 [5.3](#53-模擬金流按鈕要不要獨立-api)）                  | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER`                                    |
 | `GET /orders/{id}`                                                                                                                     | 訂單詳情（契約快照、目前階段、結算用欄位，見[第 3 節](#3-金額結算類特殊-api)）                                                                  | [4.4 委託討論牆](features.md#44-委託討論牆)                              | `ORDER`                                               |
 | `GET /orders/{id}/stages`                                                                                                              | 階段清單與各階段狀態、金額（即時計算）                                                                                                          | [4.4](features.md#44-委託討論牆)                                         | `ORDER_STAGE`、`ORDER_STAGE_IMAGE`                    |
@@ -190,6 +189,38 @@
 | 404 | 找不到案件 |
 | 409 | 狀態不是「待乙方報價」（例如已被取消） |
 | 422 | 金額或日期不合規則、階段不齊 |
+
+`POST /orders/{id}/payment/plan` 的請求（2026/12/11 定）：要登入，只有這筆的委託人能呼叫，畫面見 [features.md 4.3](features.md#43-付款頁委託人)。原本的 `POST /orders/{id}/confirm-quote` 併進來，因為付款資訊頁只有一顆「確認送出」。
+
+| 欄位 | 必填 | 說明 |
+| --- | --- | --- |
+| `payment_plan` | ✓ | `先付訂金`／`一次付清`；訂金快照是「無需先支付」時只能 `一次付清` |
+
+成功回 200，後端一次做完：記 `commissioner_agreed_at`、`ORDER.payment_plan`，建立一筆 `PAYMENT`（託管入款、待託管，金額：先付訂金＝訂金、一次付清＝最終報價），產生虛擬帳號，`due_at`＝現在＋3 天。之後的帳號、期限由 `GET /orders/{id}/payment` 取得。失敗時不改任何資料，並帶回可以直接顯示的訊息：
+
+| 狀態碼 | 情況 |
+| --- | --- |
+| 401 | 沒登入 |
+| 403 | 不是這筆的委託人 |
+| 404 | 找不到案件 |
+| 409 | 狀態不是「待甲方付款」，或已經送出過方案（已有虛擬帳號） |
+| 422 | `payment_plan` 不合法（含無訂金卻選先付訂金） |
+
+`POST /orders/{id}/cancel` 的請求（2026/12/11 定）：要登入，這筆的委託人或創作者都能呼叫，畫面見 [features.md 4.8](features.md#48-取消委託燈箱)。
+
+| 欄位 | 必填 | 說明 |
+| --- | --- | --- |
+| `cancel_reason` | ✓ | 去掉頭尾空白後 1～250 字，會告知對方 |
+
+成功回 200，後端存 `cancel_reason`、狀態改「已取消」。失敗時不改任何資料，並帶回可以直接顯示的訊息：
+
+| 狀態碼 | 情況 |
+| --- | --- |
+| 401 | 沒登入 |
+| 403 | 不是這筆的委託人或創作者 |
+| 404 | 找不到案件 |
+| 409 | 狀態不是「待乙方報價」或「待甲方付款」（例如已被對方取消） |
+| 422 | 原因空白或超過 250 字 |
 
 `POST /orders` 的請求（2026/12/3 定）：要登入，`multipart/form-data`（[5.2](#52-圖片上傳機制未定案)）。契約快照（[4.1](#41-契約快照欄位)）和委託人是誰都由後端自己取得，前端不送。
 
@@ -262,7 +293,7 @@
 | ----------------------------------------------------------------------------------- | ------------------------------ |
 | `POST /orders`（送出申請）                                                          | 甲方（帳號被鎖時擋下）         |
 | `POST /orders/{id}/quote`（報價）                                                   | 乙方                           |
-| `POST /orders/{id}/confirm-quote`（確認報價）                                       | 甲方                           |
+| `POST /orders/{id}/payment/plan`（確認報價、選付款方案）                            | 甲方                           |
 | `POST /orders/{id}/stages/{stage_no}/submissions`（上傳稿件）                       | 乙方                           |
 | `POST /orders/{id}/stages/{stage_no}/confirm`（確認階段；`stage_no`＝5 為確認收稿） | 甲方                           |
 | `POST /orders/{id}/cancel`（取消委託）                                              | 甲方或乙方皆可（契約成立前）   |

@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價進行中（api 與 `onSubmit` 完成，剩按鈕 `@click`＋失敗訊息顯示），見下方「案件頁」。
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價完成；第 6 輪取消委託完成（2026/12/11）；第 7 輪甲方付款進行中（③-1 資料層完成，下一步 ③-2 付款資訊頁路由＋骨架），見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
@@ -284,10 +284,25 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
    - ✅ `api.ts` 加 `submitQuote(orderId, data)`：沒登入／找不到／不是創作者／狀態不是待報價 → 回失敗訊息；通過就改 `quote_amount`、`status = 'awaiting-payment'`、開始與截稿日、存階段
    - ✅ `fetchOrderDetail` 的 `stages` 改讀 `MOCK_ORDER_DETAIL_STAGES[orderId] ?? []`
    - ✅ 頁面 `buildQuote()`（`stageNos.map` 把 `deadlinesDraft` 物件轉成陣列）、`submitError`、`onSubmit()`（`canSubmit` 防線 → `confirm` → `submitQuote` → 失敗存訊息／成功重讀訂單）
-   - ⬜ **下一步**：「確認並送出」接 `@click="onSubmit"`；`submitError` 顯示在按鈕附近（`v-if`＋`.submit-error` 樣式可沿用）
+   - ✅（2026/12/11）「確認並送出」接 `@click="onSubmit()"`；`submitError` 顯示在乙方按鈕下方（`v-if`＋`.submit-error`），type-check 通過
    - ⬜ 送出後畫面：狀態變「待甲方付款」，乙方要看到唯讀排程卡＋「等待對方確認中」（反灰）＋「取消委託」（features.md 4.2 最後一點）；目前兩組按鈕的 `v-if` 都只看 `awaiting-quote`，送出後乙方會沒有按鈕，要補一組或改成 computed（見第 3 輪那條 ⬜）
-   - ⬜ 瀏覽器確認（`moon_sketch` 進 `/orders/o_011`）：送出 → confirm → 卡片變唯讀、日期與金額還在；重新整理後回到待報價（假資料不保存，正常）
-7. ⬜ 之後：取消委託燈箱（4.8）、平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕
+   - ✅（2026/12/11 彥廷確認）瀏覽器確認（`moon_sketch` 進 `/orders/o_011`）：送出 → confirm → 卡片變唯讀、日期與金額還在；重新整理後回到待報價（假資料不保存，正常）
+7. ✅ 第 6 輪 取消委託（features.md 4.8，2026/12/11 開始，彥廷引導模式自己寫）
+   - ✅ 第 5 輪補：乙方「待甲方付款」按鈕組（反灰「等待對方確認中」＋「取消委託」）、三組按鈕上方加流程註解
+   - ✅ spec：api.md 補 `POST /orders/{id}/cancel` 請求（`cancel_reason` 去頭尾空白 1～250 字）與失敗碼；changelog 12/11
+   - ✅ 型別與 api：`OrderApplication` 加 `cancel_reason`、`CancelOrderResult`、`cancelOrder(orderId, reason)`（雙方都能取消、狀態限待報價／待付款），type-check 通過
+   - ✅ 燈箱元件 `CancelOrderLightbox`（emit `submit` 帶原因，不自己呼叫 API）；`FormTextarea` 加 `placeholder` prop、全站改不能拉伸（min-height 160）；playground 有預覽
+   - ✅ 案件頁三顆取消按鈕共用一個燈箱，`onCancel(reason)`：成功跳通知頁，失敗關燈箱＋顯示訊息＋重讀訂單；不另跳 confirm（spec 沒有）
+   - ✅ 取消通知頁 `OrderCancelledPage`＋路由 `order-cancelled`：訂單不是 `cancelled` 就 `replace` 回案件頁，`isReady` 確認後才顯示（2026/12/11 瀏覽器確認）
+8. 🔄 第 7 輪 甲方付款（features.md 4.3，2026/12/11 開始，彥廷引導模式自己寫）
+   - ✅ ① 案件頁甲方按鈕依狀態拆兩組（待乙方報價／待甲方付款「前往付款」＋「取消委託申請」）
+   - ✅ ② spec：`confirm-quote` 併入 `payment/plan`；無訂金只給一次付清；「前往付款」已送方案就到 transfer 頁；Figma 596:7362 待同步（data-model #19）
+   - ✅ ③-1 資料層（2026/12/11，type-check 通過）：型別 `PaymentPlan`、`PaymentInfo`、`SubmitPaymentPlanResult`；`MOCK_PAYMENTS`（一開始是空的，`submitPaymentPlan` 寫入，重新整理消失）；`submitPaymentPlan`（擋：沒登入／找不到／不是委託人／狀態不對／已建立過／無訂金卻選先付訂金；先付訂金＝報價×比例無條件捨去，一次付清＝報價；期限＋3 天，同時寫 `payment_due_at`）；`fetchPayment`（只有委託人拿得到）
+   - ⬜ o_006 有 `PAYMENT_DUE_AT` 但 `MOCK_PAYMENTS` 沒資料，做 ④ 時決定要不要補
+   - ⬜ ③-2 路由＋頁面骨架＋擋人；③-3 畫面
+   - ⬜ **拼頁面時要做**：`PaymentPlanCard` 加唯讀樣式（訂金快照「無需先支付」時用：只顯示金額，沒有單選圈、不能點、沒有「已選擇」），spec 4.3 已寫
+   - ⬜ ④ 請前往完成付款頁（通知已付款、模擬入帳）；⑤ 付款逾期通知（共用 OrderCancelledPage）
+9. ⬜ 之後：平板／手機版（手機「委託資訊展開」）、聊天室浮動按鈕
 
 ## 預定
 

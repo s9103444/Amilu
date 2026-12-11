@@ -11,11 +11,15 @@ import type {
   OrderDetail,
   NewQuote,
   SubmitQuoteResult,
+  CancelOrderResult,
+  PaymentPlan,
+  SubmitPaymentPlanResult,
+  PaymentInfo,
 } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
 import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
-import { MOCK_ORDER_APPLICATIONS, MOCK_ORDER_DETAIL_STAGES } from '@/mocks/order'
+import { MOCK_ORDER_APPLICATIONS, MOCK_ORDER_DETAIL_STAGES, MOCK_PAYMENTS } from '@/mocks/order'
 
 // 進行中／歷史怎麼分：features.md 3.7（歷史＝三種終態）
 const ONGOING_STATUSES: OrderStatus[] = ['awaiting-quote', 'awaiting-payment', 'in-progress'] // 進行中的 3 種
@@ -121,6 +125,7 @@ export async function createOrder(data: NewOrder): Promise<CreateOrderResult> {
     deposit_percent_snapshot: info.creator.deposit_percent,
     work_start_date: null,
     work_end_date: null,
+    cancel_reason: null,
   }
 
   MOCK_ORDER_LIST.push({
@@ -187,4 +192,86 @@ export async function submitQuote(orderId: string, data: NewQuote): Promise<Subm
   MOCK_ORDER_DETAIL_STAGES[orderId] = data.stages
 
   return { ok: true }
+}
+
+export async function cancelOrder(orderId: string, reason: string): Promise<CancelOrderResult> {
+  const me = useAuthStore().currentUser
+  if (!me) return { ok: false, message: '請先登入帳戶' }
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return { ok: false, message: '找不到這筆案件' }
+
+  if (me.id !== theOrder.commissioner_id && me.id !== theOrder.creator_id)
+    return { ok: false, message: '使用者並非本專案參與人' }
+
+  if (theOrder.status !== 'awaiting-quote' && theOrder.status !== 'awaiting-payment')
+    return { ok: false, message: '此階段不可申請取消委託' }
+
+  const theReason = reason.trim()
+  if (theReason.length > 250) return { ok: false, message: '輸入內容不得超出250字' }
+  if (theReason === '') return { ok: false, message: '輸入內容不得為空' }
+
+  theOrder.status = 'cancelled'
+  theOrderApplication.cancel_reason = theReason
+
+  return { ok: true }
+}
+
+// 【付款資訊頁按「確認送出」後呼叫】檢查 → 算這次要匯的金額、產生虛擬帳號與期限，存進 MOCK_PAYMENTS
+// 後端好了改成呼叫 POST /orders/{id}/payment/plan（api.md）；假資料直接改 mock 物件，重新整理後消失
+export async function submitPaymentPlan(
+  orderId: string,
+  plan: PaymentPlan,
+): Promise<SubmitPaymentPlanResult> {
+  const me = useAuthStore().currentUser
+  if (!me) return { ok: false, message: '請先登入帳戶' }
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return { ok: false, message: '找不到這筆案件' }
+
+  if (me.id !== theOrder.commissioner_id) return { ok: false, message: '使用者並非本專案委託人' }
+
+  if (theOrder.status !== 'awaiting-payment')
+    return { ok: false, message: '這筆案件目前無法執行付款' }
+  if (MOCK_PAYMENTS[orderId]) return { ok: false, message: '該筆付款已經建立過' }
+
+  if (theOrderApplication.deposit_percent_snapshot === '無需先支付' && plan === '先付訂金')
+    return { ok: false, message: '此案件不得選擇先支付訂金之選項' }
+
+  let amount = theOrder.quote_amount
+  if (amount === null) return { ok: false, message: '金額顯示異常' }
+  const depositPercent = theOrderApplication.deposit_percent_snapshot
+  if (plan === '先付訂金') {
+    amount = Math.floor(amount * (parseFloat(depositPercent) / 100)) //運算出訂金模式，沒符合條件就是一次付清的數字
+  }
+  const threeDays = 3 * 24 * 60 * 60 * 1000
+  const dueDate = new Date(Date.now() + threeDays).toISOString()
+
+  MOCK_PAYMENTS[orderId] = {
+    payment_plan: plan,
+    amount: amount,
+    // 假資料：平台託管用的虛擬帳號（不是乙方的帳號），之後由後端向金流商取得
+    bank_code: '822',
+    bank_name: '中國信託',
+    virtual_account: '000012345678',
+    due_at: dueDate,
+  }
+  theOrder.payment_due_at = dueDate // 案件頁「前往付款」靠這個判斷：有值去請前往完成付款頁，沒值去付款資訊頁
+  return { ok: true, order_id: orderId }
+}
+
+// 【請前往完成付款頁打開時呼叫】只有委託人拿得到；還沒送出方案（MOCK_PAYMENTS 沒這筆）回 null
+// 後端好了改成呼叫 GET /orders/{id}/payment（api.md）
+export async function fetchPayment(orderId: string): Promise<PaymentInfo | null> {
+  const me = useAuthStore().currentUser
+  if (!me) return null
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return null
+  if (theOrder.commissioner_id !== me.id) return null
+
+  return MOCK_PAYMENTS[orderId] ?? null
 }

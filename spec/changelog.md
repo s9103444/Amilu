@@ -3,6 +3,12 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/11
+
+- API（api.md 2.4、4.2）：`POST /orders/{id}/confirm-quote` 併入 `POST /orders/{id}/payment/plan`，付款資訊頁「確認送出」一次記同意時間、付款方案、產生虛擬帳號；補請求與失敗碼。
+- 付款（features.md 4.3）：訂金快照「無需先支付」只顯示「一次付清」一張唯讀卡；案件頁「前往付款」已送出方案就直接到請前往完成付款頁（原寫「回到付款資訊頁」）；甲方「待甲方付款」排程卡顯示報價內容，Figma 596:7362 的「確認中」待同步（data-model.md 第 6 節 #19）。
+- API（api.md 2.4）：補 `POST /orders/{id}/cancel` 的請求與失敗碼：只送 `cancel_reason`（去頭尾空白 1～250 字），雙方都能呼叫，狀態不是待報價／待付款回 409。
+
 ## 2026/12/10
 
 - 視覺（design-spec.md 色彩表）：文字輸入框 focus 外框全站統一用 `accent/orange-30`，新增 token `--color-input-focus`（和錯誤框同色、語意不同）。

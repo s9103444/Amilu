@@ -11,6 +11,7 @@
       class="text-caption textarea"
       :id="inputId"
       :maxlength="textLimit"
+      :placeholder="placeholder"
     ></textarea>
   </div>
 </template>
@@ -21,10 +22,12 @@
 範例：
 <FormTextarea v-model="description">委託說明</FormTextarea>
 <FormTextarea v-model="description" requirement="necessary" :text-limit="300" />
+<FormTextarea v-model="reason" placeholder="請輸入取消原因" />
 v-model 綁頁面的 ref，輸入的字會同步回去；標籤文字不給就顯示「標籤」，用內容覆蓋；
 requirement 在標籤旁顯示小字：necessary ＝「必填」、optional ＝「選填」，不傳就不顯示；
+placeholder 是輸入框沒字時的灰色提示字，不傳就沒有；
 text-limit 是字數上限，預設 150，同時決定右上角「目前字數 / 上限」的上限與輸入框能打的字數；
-輸入框只能上下拉大小。
+輸入框不能拉伸，最小高度 160（2026/12/11 改，原本可上下拉）。
 */
 import { useId } from 'vue'
 import FieldLabel from '@/shared/components/FieldLabel.vue'
@@ -35,6 +38,7 @@ withDefaults(
   defineProps<{
     requirement?: 'necessary' | 'optional'
     textLimit?: number
+    placeholder?: string
   }>(),
   {
     textLimit: 150,
@@ -68,7 +72,11 @@ withDefaults(
   border-radius: 10px;
   border: 1px solid var(--color-border);
   background: var(--color-bg-subtle);
-  resize: vertical;
+  resize: none;
+  // 提示字顏色同 FormInput
+  &::placeholder {
+    color: var(--color-placeholder);
+  }
 }
 .textarea:focus {
   border: 1px solid var(--color-input-focus);
