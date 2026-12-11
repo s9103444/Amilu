@@ -59,13 +59,14 @@
         :amount="amountOf(order)"
         :status-note="actionOf(order).note"
       >
-        <!-- 有按鈕文字才放按鈕；按鈕先不接換頁（報價、付款、討論牆頁面都還沒做） -->
+        <!-- 有按鈕文字才放按鈕；不管哪種按鈕都先進案件頁，報價、付款等動作在案件頁做 -->
         <template v-if="actionOf(order).button" #action>
           <!-- size="sm"：比 Figma 小一階，對齊首頁比例（彥廷調整） -->
           <Button
             size="sm"
             width="hug"
             :variant="actionOf(order).primary ? 'primary' : 'secondary'"
+            @click="router.push(`/orders/${order.order_id}`)"
           >
             {{ actionOf(order).button }}
           </Button>

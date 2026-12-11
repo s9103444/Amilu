@@ -23,4 +23,10 @@ export const orderRoutes = [
     component: () => import('@/features/order/pages/OrderCancelledPage.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: 'orders/:orderId/payment',
+    name: 'order-payment',
+    component: () => import('@/features/order/pages/OrderPaymentPage.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
