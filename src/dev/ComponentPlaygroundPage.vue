@@ -704,6 +704,7 @@
           title="先付訂金（30%）"
           amount="NT$ 540"
           note="其餘 NT$ 1,260 於最終結算時補齊"
+          disabled
         />
         <PaymentPlanCard
           v-model="paymentPlan"

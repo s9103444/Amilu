@@ -276,6 +276,23 @@ export const MOCK_ORDER_AWAITING_QUOTE_OPEN_CREATOR: Order = {
   rating_for_creator: null,
 }
 
+// 已委託｜待甲方付款，訂金快照「無需先支付」：測付款資訊頁的唯讀單張卡（features.md 4.3）
+// 一開始就是報完價的狀態，用 im_temp_id 登入直接從約稿管理點進去測，不用先切 moon_sketch 報價
+export const MOCK_ORDER_AWAITING_PAYMENT_NO_DEPOSIT: Order = {
+  order_id: 'o_013',
+  creator_id: 'moon_sketch',
+  commissioner_id: me.id,
+  item_title_snapshot: 'Q版頭像（含簡單背景）',
+  status: 'awaiting-payment',
+  quote_amount: 1200,
+  revision_count_snapshot: 2,
+  stage_plan_snapshot: '三點分段',
+  created_at: '2026-12-08T14:00:00+08:00',
+  completed_at: null,
+  terminated_at: null,
+  rating_for_creator: null,
+}
+
 export const MOCK_ORDER_CANCELLED: Order = {
   order_id: 'o_005',
   creator_id: 'painter_01',
@@ -380,6 +397,7 @@ export const MOCK_ORDERS: Order[] = [
   MOCK_ORDER_COMPLETED,
   MOCK_ORDER_AWAITING_QUOTE,
   MOCK_ORDER_AWAITING_QUOTE_OPEN_CREATOR,
+  MOCK_ORDER_AWAITING_PAYMENT_NO_DEPOSIT,
   MOCK_ORDER_CANCELLED,
   MOCK_ORDER_RECEIVED_AWAITING_PAYMENT,
   MOCK_ORDER_RECEIVED_IN_PROGRESS,
@@ -417,7 +435,8 @@ export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
 }))
 
 // 案件頁（features.md 4.2）要的申請內容，用 order_id 對應 MOCK_ORDERS／MOCK_ORDER_LIST（像 JOIN）
-// 目前有待報價的 o_004（Figma 595:6510，創作者 painter_01 暫不接案）、o_011（創作者 moon_sketch 接案中）；其餘訂單的案件頁還沒做，之後補
+// 目前有待報價的 o_004（Figma 595:6510，創作者 painter_01 暫不接案）、o_011（創作者 moon_sketch 接案中）、
+// 待付款且無訂金的 o_013；其餘訂單的案件頁還沒做，之後補
 // 快照欄位是送出申請當時複製的值，之後創作者改設定不會跟著變
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
 export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
@@ -451,12 +470,34 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
     work_end_date: null,
     cancel_reason: null,
   },
+  o_013: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '社群頭貼用，表情開心，背景淡色即可。',
+    license_level: '個人',
+    budget: 1200,
+    expected_date: '2027-01-10',
+    reference_images: [characterArt],
+    item_description_snapshot: 'Q版頭像一張，含簡單背景，交付高解析 PNG。',
+    deposit_percent_snapshot: '無需先支付',
+    // 已報價：開工日和截稿日（＝最後一階段）由創作者填好
+    work_start_date: '2026-12-15',
+    work_end_date: '2027-01-05',
+    cancel_reason: null,
+  },
 }
 
 // 案件頁的階段交稿日，用 order_id 對應；待報價的案件還沒有，所以一開始是空的
 // 創作者送出報價（submitQuote）時寫進來，fetchOrderDetail 再讀出來；重新整理後消失
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
-export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadline: string }[]> =
-  {}
+export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadline: string }[]> = {
+  // o_013 一開始就是報完價的狀態；三點分段的 stage_no 是 1／4／5，不遞補
+  o_013: [
+    { stage_no: 1, deadline: '2026-12-20' },
+    { stage_no: 4, deadline: '2026-12-28' },
+    { stage_no: 5, deadline: '2027-01-05' },
+  ],
+}
 
 export const MOCK_PAYMENTS: Record<string, PaymentInfo> = {}

@@ -1,9 +1,16 @@
 <template>
-  <label class="plan" :class="{ 'plan--selected': isSelected }">
+  <label class="plan" :class="{ 'plan--selected': isSelected, 'plan-disabled': disabled }">
     <!-- 真正的 radio 藏起來：同一個 name 的一組只能選一個，鍵盤可用方向鍵切換（同 OptionButton） -->
-    <input v-model="selected" class="native" type="radio" :name="name" :value="value" />
+    <input
+      v-model="selected"
+      class="native"
+      type="radio"
+      :name="name"
+      :value="value"
+      :disabled="disabled"
+    />
     <span class="heading">
-      <span class="radio" aria-hidden="true"></span>
+      <span class="radio" aria-hidden="true" v-if="!disabled"></span>
       <span class="title text-caption">{{ title }}</span>
       <span v-if="isSelected" class="badge text-small">已選擇</span>
     </span>
@@ -34,10 +41,11 @@ const props = defineProps<{
   title: string // 方案名稱
   amount: string // 金額（已格式化，例如 NT$ 540）
   note: string // 底部說明
+  disabled?: boolean
 }>()
 const selected = defineModel<string>({ default: '' })
 
-const isSelected = computed(() => selected.value === props.value)
+const isSelected = computed(() => !props.disabled && selected.value === props.value)
 </script>
 
 <style lang="scss" scoped>
@@ -124,15 +132,32 @@ const isSelected = computed(() => selected.value === props.value)
   color: var(--color-text-primary);
 }
 
+// 底部說明：未選灰色，選了才變橘（同金額的做法，跟著 .plan--selected 換色）
 .note {
   color: var(--color-text-secondary);
+}
+.plan--selected .note {
+  color: var(--color-selected-border);
 }
 
 // Figma 沒畫 hover，前端自訂：只有未選的那張框線變橘，提示可以點。
 // 已選的還有淺橘底、2px 框、實心圓點和「已選擇」小標，所以滑過的不會跟已選的混淆
 @media (hover: hover) {
-  .plan:not(.plan--selected):hover {
+  .plan:not(.plan--selected):not(.plan-disabled):hover {
     border-color: var(--color-selected-border);
+  }
+}
+
+.plan-disabled {
+  background: var(--color-bg-field-readonly);
+  cursor: default;
+  color: var(--color-accent-muted);
+  .heading .title {
+    color: inherit;
+  }
+  .note,
+  .amount {
+    color: inherit;
   }
 }
 </style>
