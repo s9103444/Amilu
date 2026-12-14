@@ -136,15 +136,15 @@
 | `POST /orders/{id}/quote`                                                                                                              | 創作者報價（金額、起訖日、各階段 deadline）                                                                                                     | [4.2 報價](features.md#42-報價創作者填寫)                                | `ORDER`                                               |
 | `GET /orders/{id}/payment`                                                                                                             | 取得付款資訊（虛擬帳號、銀行代碼、期限）                                                                                                        | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`                                             |
 | `POST /orders/{id}/payment/plan`                                                                                                       | 甲方在付款資訊頁按「確認送出」：選定付款方案、記同意時間、產生虛擬帳號（2026/12/11 併入原 `confirm-quote`）                                                                                                              | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER.payment_plan`                       |
-| `POST /orders/{id}/payment/actions`<br>body `{ "action": "notify_paid" \| "simulate_paid" }`                                           | 「通知已付款」／「模擬入帳」（demo，契約成立）合併成一個 action 參數的 API（已定案，見 [5.3](#53-模擬金流按鈕要不要獨立-api)）                  | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER`                                    |
+| `POST /orders/{id}/payment/actions`<br>body `{ "action": "simulate_paid" }`                                           | 「模擬入帳」（demo，契約成立），見 [5.3](#53-模擬金流按鈕要不要獨立-api)                  | [4.3](features.md#43-付款頁委託人)                                       | `PAYMENT`、`ORDER`                                    |
 | `GET /orders/{id}`                                                                                                                     | 訂單詳情（契約快照、目前階段、結算用欄位，見[第 3 節](#3-金額結算類特殊-api)）                                                                  | [4.4 委託討論牆](features.md#44-委託討論牆)                              | `ORDER`                                               |
 | `GET /orders/{id}/stages`                                                                                                              | 階段清單與各階段狀態、金額（即時計算）                                                                                                          | [4.4](features.md#44-委託討論牆)                                         | `ORDER_STAGE`、`ORDER_STAGE_IMAGE`                    |
 | `POST /orders/{id}/stages/{stage_no}/submissions`（`multipart/form-data`，1～5 張）                                                    | 創作者上傳／重傳本階段稿件；重傳時整個請求帶齊這次全部圖片，後端整組覆蓋（已定案，見 [5.2](#52-圖片上傳機制未定案)）                            | [4.4 上傳作品燈箱](features.md#44-委託討論牆)                            | `ORDER_STAGE_IMAGE`、`ORDER_STAGE.submitted_at`       |
 | `POST /orders/{id}/stages/{stage_no}/confirm`                                                                                          | 委託人確認該階段審核（階段 1～4）；`stage_no`＝5 時為「確認收稿」，只有一次付清案件可呼叫，提前定稿                                             | [4.4](features.md#44-委託討論牆)                                         | `ORDER_STAGE`                                         |
 | `GET /orders/{id}/topup`                                                                                                               | 補款資訊（金額即時計算、期限）                                                                                                                  | [4.4 補款頁](features.md#44-委託討論牆)                                  | `PAYMENT`                                             |
-| `POST /orders/{id}/topup/actions`<br>body `{ "action": "notify_paid" \| "simulate_paid" }`                                             | 「通知已補款」／「模擬入帳」（demo，補款入帳即定稿並結案），合併成一個 action 參數的 API（已定案，見 [5.3](#53-模擬金流按鈕要不要獨立-api)）    | [4.4](features.md#44-委託討論牆)                                         | `PAYMENT`、`ORDER`                                    |
+| `POST /orders/{id}/topup/actions`<br>body `{ "action": "simulate_paid" }`                                             | 「模擬入帳」（demo，補款入帳即定稿並結案），見 [5.3](#53-模擬金流按鈕要不要獨立-api)    | [4.4](features.md#44-委託討論牆)                                         | `PAYMENT`、`ORDER`                                    |
 | `GET /orders/{id}/settlement-due`                                                                                                      | 終態案件的「應補付」金額與匯款資訊（即時計算；無應補付時回空）                                                                                  | [4.5 結案畫面](features.md#45-結案畫面)                                  | `PAYMENT`、`ORDER`                                    |
-| `POST /orders/{id}/settlement-due/actions`<br>body `{ "action": "notify_paid" \| "simulate_paid" }`                                    | 「通知已補付」／「模擬入帳」（demo，補付入帳後解鎖委託人帳號），同 [5.3](#53-模擬金流按鈕要不要獨立-api) 用 action 參數合併                     | [4.5](features.md#45-結案畫面)                                           | `PAYMENT`、`USER.account_status`                      |
+| `POST /orders/{id}/settlement-due/actions`<br>body `{ "action": "simulate_paid" }`                                    | 「模擬入帳」（demo，補付入帳後解鎖委託人帳號），見 [5.3](#53-模擬金流按鈕要不要獨立-api)                     | [4.5](features.md#45-結案畫面)                                           | `PAYMENT`、`USER.account_status`                      |
 | `POST /orders/{id}/debug/actions`<br>body `{ "action": "expire_payment" \| "expire_topup" \| "expire_topup_grace" \| "force_settle" }` | **demo-only**：手動把案件推進到逾期／強制結算後的狀態，測試與簡報用，上線前整組拔掉（已定案，見 [5.4](#54-系統排程觸發的動作與測試用時間控制)） | [acceptance.md E2E-05／06／07D](acceptance.md#1-主線情境)                | `PAYMENT`、`ORDER`                                    |
 | `GET /orders/{id}/messages`                                                                                                            | 聊天室訊息列表                                                                                                                                  | [4.7 聊天室](features.md#47-聊天室)                                      | `MESSAGE`                                             |
 | `POST /orders/{id}/messages`                                                                                                           | 傳送訊息（文字／圖片）；終態案件唯讀，不可呼叫                                                                                                  | [4.7](features.md#47-聊天室)                                             | `MESSAGE`                                             |
@@ -205,6 +205,31 @@
 | 404 | 找不到案件 |
 | 409 | 狀態不是「待甲方付款」，或已經送出過方案（已有虛擬帳號） |
 | 422 | `payment_plan` 不合法（含無訂金卻選先付訂金） |
+
+`GET /orders/{id}/payment` 的回應（2026/12/14 補）：只有這筆的委託人拿得到，還沒送出方案時沒有資料。回 `payment_plan`、`amount`（這次要匯的金額）、`bank_code`、`bank_name`、`virtual_account`、`due_at`，以及 `status`（`PAYMENT.status`，這頁只會是 `待託管`：已託管的案件已進製作中，進不來）。
+
+`POST /orders/{id}/payment/actions` 的請求（2026/12/14 定）：要登入，只有這筆的委託人能呼叫，畫面見 [features.md 4.3](features.md#43-付款頁委託人)。
+
+| 欄位 | 必填 | 說明 |
+| --- | --- | --- |
+| `action` | ✓ | 只有 `simulate_paid`（模擬入帳，demo） |
+
+成功回 200：`PAYMENT.status` 待託管 → 已託管，寫 `paid_at`；`ORDER.status` 待甲方付款 → 製作中（契約成立，進第一階段）。
+
+失敗時不改任何資料，並帶回可以直接顯示的訊息：
+
+| 狀態碼 | 情況                      |
+| --- | ----------------------- |
+| 401 | 沒登入                     |
+| 403 | 不是這筆的委託人                |
+| 404 | 找不到案件，或還沒送出付款方案（沒有虛擬帳號） |
+| 409 | 狀態不是「待甲方付款」，或付款已託管      |
+| 422 | `action` 不合法            |
+
+一次頁（委託成立頁、付款逾期取消通知頁，[features.md 4.3](features.md#43-付款頁委託人)）（2026/12/14 定）：
+
+- `GET /orders/{id}` 回應多帶 `seen_notices`：目前登入者在這筆案件看過的一次頁，`notice_type` 陣列（例：`["委託成立"]`）。前端點進案件時依 `status` 與這個陣列決定先顯示哪一頁。
+- `POST /orders/{id}/notices/{notice_type}/seen`：一次頁顯示時呼叫，新增一列 `ORDER_NOTICE_SEEN`（目前登入者）；已經有就不重複新增，一樣回 200。這筆的委託人或創作者才能呼叫（403），找不到案件 404，`notice_type` 不合法 422。
 
 `POST /orders/{id}/cancel` 的請求（2026/12/11 定）：要登入，這筆的委託人或創作者都能呼叫，畫面見 [features.md 4.8](features.md#48-取消委託燈箱)。
 
@@ -294,6 +319,7 @@
 | `POST /orders`（送出申請）                                                          | 甲方（帳號被鎖時擋下）         |
 | `POST /orders/{id}/quote`（報價）                                                   | 乙方                           |
 | `POST /orders/{id}/payment/plan`（確認報價、選付款方案）                            | 甲方                           |
+| `POST /orders/{id}/notices/{notice_type}/seen`（記錄看過一次頁）                    | 甲方或乙方皆可（各記各的）     |
 | `POST /orders/{id}/stages/{stage_no}/submissions`（上傳稿件）                       | 乙方                           |
 | `POST /orders/{id}/stages/{stage_no}/confirm`（確認階段；`stage_no`＝5 為確認收稿） | 甲方                           |
 | `POST /orders/{id}/cancel`（取消委託）                                              | 甲方或乙方皆可（契約成立前）   |
@@ -348,9 +374,9 @@
 
 **狀態：已定案 — 用 action 參數合併**
 
-- 「模擬入帳」「通知已付款」「通知已補款」這幾個 demo 用按鈕，改成兩個各自吃 `action` 參數的 API（已反映在第 2.4 節）：
-  - `POST /orders/{id}/payment/actions`，body `{ "action": "notify_paid" | "simulate_paid" }`
-  - `POST /orders/{id}/topup/actions`，body `{ "action": "notify_paid" | "simulate_paid" }`
+- 「模擬入帳」這個 demo 用按鈕，用吃 `action` 參數的 API（已反映在第 2.4 節）：
+  - `POST /orders/{id}/payment/actions`、`POST /orders/{id}/topup/actions`、`POST /orders/{id}/settlement-due/actions`，body `{ "action": "simulate_paid" }`
+  - 2026/12/14 拿掉「通知已○○」按鈕後 `action` 只剩一個值，仍保留參數，不改路徑。
 - **決定原因**：這次 demo 不打算真的串綠界代收轉付，所以不需要為了「之後好拔掉換 webhook」預先把每個按鈕切成獨立 endpoint；用 action 參數省事，之後如果真要做 v1.1 金流串接，屆時這塊 API 會整個重新設計，現在不用先做乾淨切分。
 
 ### 5.4 系統排程觸發的動作與測試用時間控制

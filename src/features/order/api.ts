@@ -1,7 +1,7 @@
 // order 功能的「後端呼叫」：頁面一律呼叫這裡，不直接 import mocks（structure.md 3.2）
 // 現在是假的，後端好了改成呼叫 GET /orders?role=&phase=、GET /me（api.md 草案），頁面不用動
 import { useAuthStore } from '@/features/account/store'
-import { MOCK_ORDER_LIST } from '@/mocks/order'
+import { MOCK_ORDER_LIST, MOCK_PAGE_SEEN } from '@/mocks/order'
 import type {
   ApplyInfo,
   CreateOrderResult,
@@ -15,6 +15,8 @@ import type {
   PaymentPlan,
   SubmitPaymentPlanResult,
   PaymentInfo,
+  SubmitSimulatePaymentResult,
+  NoticeOnceType,
 } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
@@ -257,6 +259,7 @@ export async function submitPaymentPlan(
     bank_name: '中國信託',
     virtual_account: '000012345678',
     due_at: dueDate,
+    status: '待託管',
   }
   theOrder.payment_due_at = dueDate // 案件頁「前往付款」靠這個判斷：有值去請前往完成付款頁，沒值去付款資訊頁
   return { ok: true, order_id: orderId }
@@ -274,4 +277,60 @@ export async function fetchPayment(orderId: string): Promise<PaymentInfo | null>
   if (theOrder.commissioner_id !== me.id) return null
 
   return MOCK_PAYMENTS[orderId] ?? null
+}
+
+// 【請前往完成付款頁按「模擬入帳」時呼叫】demo 用，代替第三方金流回報入帳
+// 檢查 → 付款改「已託管」、訂單改「製作中」（契約成立）；不動 MOCK_PAGE_SEEN，看過紀錄等委託成立頁顯示時才寫
+// 後端好了改成呼叫 POST /orders/{id}/payment/actions，body { action: 'simulate_paid' }（api.md）
+export async function submitSimulatePayment(orderId: string): Promise<SubmitSimulatePaymentResult> {
+  const me = useAuthStore().currentUser
+  if (!me) return { ok: false, message: '請先登入帳戶' }
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  const paymentInfo = MOCK_PAYMENTS[orderId]
+  if (!theOrder || !theOrderApplication) return { ok: false, message: '找不到這筆案件' }
+  if (me.id !== theOrder.commissioner_id) return { ok: false, message: '使用者並非本專案委託人' }
+  if (!paymentInfo) return { ok: false, message: '尚未送出付款方案' }
+  if (theOrder.status !== 'awaiting-payment') return { ok: false, message: '當前狀態條件不符' }
+  if (paymentInfo.status === '已託管') return { ok: false, message: '這筆款項已經入帳' }
+
+  paymentInfo.status = '已託管'
+  theOrder.status = 'in-progress'
+  return { ok: true }
+}
+
+// 【案件頁打開時呼叫（流程②）】問「我看過這筆的這種一次頁嗎」，只讀不寫；沒看過就轉去一次頁
+// 後端好了改成讀 GET /orders/{id} 回應的 seen_notices（api.md）
+export async function userHaveSeen(orderId: string, noticeType: NoticeOnceType): Promise<boolean> {
+  const me = useAuthStore().currentUser
+  if (!me) return false
+
+  const userHasSeen = MOCK_PAGE_SEEN.some(
+    (item) =>
+      me.id === item.user_id && item.order_id === orderId && item.notice_type === noticeType,
+  )
+  return userHasSeen
+}
+
+// 【一次頁（委託成立頁／逾期取消頁）打開時呼叫（流程③）】記下「我看過了」；已經有就不重複加
+// 只有這筆的委託人或創作者能寫；失敗畫面不用提示，所以不回傳結果
+// 後端好了改成呼叫 POST /orders/{id}/notices/{notice_type}/seen（api.md）
+export async function addHaveSeen(orderId: string, noticeType: NoticeOnceType): Promise<void> {
+  const me = useAuthStore().currentUser
+  if (!me) return
+
+  const theOrder = MOCK_ORDER_LIST.find((order) => order.order_id === orderId)
+  const theOrderApplication = MOCK_ORDER_APPLICATIONS[orderId]
+  if (!theOrder || !theOrderApplication) return
+  if (me.id !== theOrder.commissioner_id && me.id !== theOrder.creator_id) return
+
+  if (await userHaveSeen(orderId, noticeType)) return
+
+  MOCK_PAGE_SEEN.push({
+    user_id: me.id,
+    order_id: orderId,
+    notice_type: noticeType,
+    seen_at: new Date().toISOString(),
+  })
 }

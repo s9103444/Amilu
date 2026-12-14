@@ -6,7 +6,7 @@
 // 【本機】只存在瀏覽器，不送後端
 
 // 【選項】案件狀態標籤能顯示的狀態｜OrderStatusTag、OrderCard 用
-// 內容：OrderStatus 的 6 個＋頁面自己算出來的「待補款」「已補款待確認」
+// 內容：OrderStatus 的 6 個＋頁面自己算出來的「待補款」（「已補款待確認」2026/12/14 隨「通知已補款」拿掉）
 export type OrderStatusTagStatus =
   | 'awaiting-quote'
   | 'awaiting-payment'
@@ -15,7 +15,6 @@ export type OrderStatusTagStatus =
   | 'cancelled'
   | 'terminated'
   | 'awaiting-top-up'
-  | 'top-up-pending-confirm'
 
 // 【選項】階段編號｜五點分段 1～5，三點分段 1／4／5
 export type StageNo = 1 | 2 | 3 | 4 | 5
@@ -172,6 +171,9 @@ export type ApplyDraft = {
 // 【選項】付款方案（ORDER.payment_plan）｜付款資訊頁二選一；訂金快照「無需先支付」時只能一次付清
 export type PaymentPlan = '先付訂金' | '一次付清'
 
+// 【選項】付款狀態（PAYMENT.status）｜order-lifecycle 第四節的全部 6 個；請前往完成付款頁只會遇到「待託管」，其他留給補款、補付、撥款
+export type PaymentStatus = '待託管' | '已託管' | '已撥款' | '已退款' | '已逾期' | '已取消'
+
 // 【輸出】fetchPayment() 回傳（GET /orders/{id}/payment）｜請前往完成付款頁
 // 內容：送出方案時產生的 ATM 虛擬帳號與應付金額；還沒送出方案時是 null
 export type PaymentInfo = {
@@ -181,8 +183,23 @@ export type PaymentInfo = {
   bank_name: string
   virtual_account: string
   due_at: string // 付款期限，ISO 字串（送出方案當下＋3 天）
+  status: PaymentStatus
+}
+
+// 【選項】一次頁的種類（ORDER_NOTICE_SEEN.notice_type）｜委託成立頁、付款逾期取消通知頁
+export type NoticeOnceType = '委託成立' | '付款逾期取消'
+
+// 【零件】一列看過紀錄（ORDER_NOTICE_SEEN）｜沒有這列＝還沒看過；假資料存在 mock 陣列，一次頁顯示時新增
+export type UserSeenType = {
+  user_id: string
+  order_id: string
+  notice_type: NoticeOnceType
+  seen_at: string
 }
 
 // 【輸出】submitPaymentPlan() 回傳｜失敗給錯誤文字
 export type SubmitPaymentPlanResult =
   { ok: true; order_id: string } | { ok: false; message: string }
+
+// 【輸出】submitSimulatePayment() 回傳｜失敗給錯誤文字
+export type SubmitSimulatePaymentResult = { ok: true } | { ok: false; message: string }

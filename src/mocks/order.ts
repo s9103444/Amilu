@@ -11,6 +11,7 @@ import type {
   OrderApplication,
   StageNo,
   PaymentInfo,
+  UserSeenType,
 } from '@/features/order/types'
 import { MOCK_USERS } from '@/mocks/user'
 import gameArt from '@/assets/purpose/game-art.webp'
@@ -501,3 +502,6 @@ export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadl
 }
 
 export const MOCK_PAYMENTS: Record<string, PaymentInfo> = {}
+
+// 一次頁看過紀錄（ORDER_NOTICE_SEEN）：一個物件＝某人看過某筆的某種一次頁；一開始是空的，一次頁顯示時 push，重新整理後消失
+export const MOCK_PAGE_SEEN: UserSeenType[] = []

@@ -3,6 +3,14 @@
 > 規則改過什麼、什麼時候改的。新的在上面。
 > 2026/11/9 把舊紀錄濃縮成摘要，完整原文用 `git show 4109e43:spec/changelog.md` 查。2026/10/7 以前的紀錄來自 --Amilu repo 的 `討論紀錄/amilu_討論總結.md`。
 
+## 2026/12/14
+
+- 付款（features.md 4.3、4.4，order-lifecycle 三、四，acceptance）：拿掉「通知已付款」「通知已補款」「通知已補付」三處按鈕與 `PAYMENT.status`「已通知待確認」。理由：ATM 虛擬帳號由銀行自動回報入帳；有通知按鈕時，沒匯款先按通知會讓付款卡在中間狀態、逃過逾期取消。「已補款待確認」狀態跟著消失。
+- 付款（features.md 4.3）：原「沒有付款成功頁」改成**委託成立頁**（一次頁）：甲乙各自第一次點進案件時看到一次，文案分兩版；付款逾期取消通知頁也改為一次頁。
+- 資料（data-model.md 4.4）：已取消的訂單，`cancel_reason` 空值＝付款逾期由系統取消，有值＝有人按取消。
+- 資料（data-model.md 2.3、3.3、5.2、第 6 節 #20）：新增 `ORDER_NOTICE_SEEN`（`order_id`＋`user_id`＋`notice_type`，`seen_at`）記誰看過哪個一次頁；畫面狀態不放 ORDER。
+- API（api.md 2.4、4.2）：`payment`／`topup`／`settlement-due` 的 `actions` 只剩 `simulate_paid`；補 `GET /orders/{id}/payment` 回應（含 `status`）與 `payment/actions` 失敗碼；`GET /orders/{id}` 多帶 `seen_notices`，新增 `POST /orders/{id}/notices/{notice_type}/seen`。
+
 ## 2026/12/11
 
 - API（api.md 2.4、4.2）：`POST /orders/{id}/confirm-quote` 併入 `POST /orders/{id}/payment/plan`，付款資訊頁「確認送出」一次記同意時間、付款方案、產生虛擬帳號；補請求與失敗碼。

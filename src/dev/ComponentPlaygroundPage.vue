@@ -455,10 +455,6 @@
         <OrderStatusTag status="awaiting-top-up" />
       </div>
       <div>
-        <p>top-up-pending-confirm</p>
-        <OrderStatusTag status="top-up-pending-confirm" />
-      </div>
-      <div>
         <p>terminated</p>
         <OrderStatusTag status="terminated" />
       </div>

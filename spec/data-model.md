@@ -40,7 +40,7 @@
 
 ---
 
-## 2. 有哪些表（共 20 張）
+## 2. 有哪些表（共 21 張）
 
 ### 2.1 帳號與身份
 
@@ -74,6 +74,7 @@
 | `ORDER_REFERENCE_IMAGE`     | 委託申請參考圖片   | `order_id` ＋ `seq_no` | 弱實體；只存申請時附的原始參考圖                                     |
 | `ORDER_ITEM_SNAPSHOT_IMAGE` | 項目範例圖片快照   | `order_id` ＋ `seq_no` | 弱實體；送出申請時從 `COMMISSION_ITEM_IMAGE` 複製（2026/10/17 新增） |
 | `PAYMENT`                   | 模擬金流／託管紀錄 | `payment_id`           | 一筆訂單多筆：託管入款、撥款、退款、結算後補付入款（`type` 區分）    |
+| `ORDER_NOTICE_SEEN`         | 一次頁看過紀錄     | `order_id` ＋ `user_id` ＋ `notice_type` | 某人看過某筆案件的某個一次頁就一列，另有 `seen_at`；沒有這列＝還沒看過。`notice_type`：委託成立／付款逾期取消（2026/12/14 新增） |
 
 ### 2.4 溝通與通知
 
@@ -124,6 +125,8 @@ FOLLOW 有兩條線都連到 USER，分別對應 `follower_id` 與 `following_id
 | 分段紀錄     | ORDER           | ORDER_STAGE               | 1 對 0..N                                          |
 | 稿件圖片     | ORDER_STAGE     | ORDER_STAGE_IMAGE         | 1 對 0..N                                          |
 | 金流紀錄     | ORDER           | PAYMENT                   | 1 對 0..N                                          |
+| 一次頁紀錄   | ORDER           | ORDER_NOTICE_SEEN         | 1 對 0..N                                          |
+| 看過一次頁   | USER            | ORDER_NOTICE_SEEN         | 1 對 0..N，對應 `ORDER_NOTICE_SEEN.user_id`        |
 | 參考圖片     | ORDER           | ORDER_REFERENCE_IMAGE     | 1 對 0..N                                          |
 | 項目圖片快照 | ORDER           | ORDER_ITEM_SNAPSHOT_IMAGE | 1 對 0..N                                          |
 | 留言         | ORDER           | MESSAGE                   | 1 對 0..N                                          |
@@ -167,6 +170,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 
 - **已完成**：`status` ＝ 已完成，時間看 `completed_at`；階段 1～4 的 `ORDER_STAGE.confirm_status` 一律是已確認（過程沒有自動確認機制）；完稿（`stage_no` ＝ 5）則是乙方上傳即視同確認，定稿時點見 order-lifecycle.md。
 - **已終止**：`status` ＝ 已終止，發起方送出時寫入 `terminated_by_id`，與 `commissioner_id` 比對即知是甲方或乙方發起；第一階段 `ORDER_STAGE.paid` 決定是雙輸或已撥款結算。
+- **已取消**：`status` ＝ 已取消。有人按取消時 `cancel_reason` 必填（1～250 字）；付款逾期由系統取消時 `cancel_reason` 是空值，以此分辨是不是逾期取消（2026/12/14）。逾期的說明文字由畫面顯示，不寫進 `cancel_reason`。
 - **補款金額**：後端即時計算 ＝ `quote_amount` − PAYMENT 已託管入款的 `amount` 加總，不存欄位。
 
 ---
@@ -191,6 +195,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 
 - **會隨時間累積的資料要拆表**：PAYMENT、ORDER_STAGE、MESSAGE，以及所有圖片。
 - **固定只發生一兩次的單次事實併回父表**：契約同意時間（`commissioner_agreed_at`、`creator_agreed_at`）、評分（`rating_for_creator`、`rating_for_commissioner`）、終止資訊（`terminated_by_id`、`terminated_at`），都直接放在 ORDER。
+- **畫面狀態不放 ORDER**（2026/12/14）：「誰看過哪個一次頁」不是契約或交易事實，而且每多一種一次頁就要多兩個欄位，所以拆成 `ORDER_NOTICE_SEEN`（一人一頁一列），不照上一條併回 ORDER。
 - 之後遇到「這個要不要開新表」，延用這個判斷。
 
 ### 5.3 其他
@@ -237,5 +242,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 18. **已決議、Figma 待同步**（2026/12/7）：委託詳情頁乙方填寫報價（Figma 596:6687、596:6944 與 Tablet／Mobile 對應畫面）①右欄排程卡下方、「確認並送出」正上方加同意條款勾選（features.md 4.2，2026/12/9 定位置）②排程方式「單段製程」改成「三點分段製程」。
 
 19. **已決議、Figma 待同步**（2026/12/11）：委託詳情頁甲方收到報價（Figma 596:7362）排程卡的日期與金額寫「確認中」是錯的，應顯示乙方填好的值（唯讀，features.md 4.3）。
+
+20. **已決議、FigJam／Figma 待同步**（2026/12/14）：①FigJam 新增表 `ORDER_NOTICE_SEEN`（PK `order_id`＋`user_id`＋`notice_type`，另有 `seen_at`），畫 ORDER、USER 兩條 1 對 0..N 關聯線②`PAYMENT.status` 拿掉「已通知待確認」③Figma 請前往完成付款／補款頁拿掉「通知已付款」「通知已補款」按鈕④案件狀態標籤拿掉「已補款待確認」⑤委託成立頁文案拿掉「5 天內未確認，系統會自動代為確認」，並補乙方版（features.md 4.3）。
 
 另外 --Amilu repo 的 `討論紀錄/延伸檔案/ER模型-實體初步草案.md`（不在這個 repo，見 [README](README.md#外部連結)）是較早的文字草案，若與 FigJam 不一致，以 FigJam 為準。
