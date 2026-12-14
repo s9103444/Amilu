@@ -7,3 +7,14 @@
 export function formatDate(date: string): string {
   return date.slice(0, 10).replaceAll('-', ' / ')
 }
+
+/*
+日期＋時間：ISO 字串 → '2026 / 10 / 03 23:59'（依使用者電腦的時區，例如付款期限）
+formatDate 只切字串、不換時區；toISOString() 存的是 UTC，台灣早上 8 點前（UTC 還是前一天）切出來會差一天，所以這裡用 Date 換回當地時間
+使用：import { formatDateTime } from '@/features/order/formatDate'
+*/
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()} / ${pad(d.getMonth() + 1)} / ${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}

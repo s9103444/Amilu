@@ -8,6 +8,7 @@
         'btn--secondary': variant === 'secondary',
         'btn--outline': variant === 'outline',
         'btn--danger': variant === 'danger',
+        'btn--demo': variant === 'demo',
         'btn--hug': width === 'hug',
       },
     ]"
@@ -27,12 +28,13 @@
 <Button width="hug" variant="secondary"> ---> 次要樣式款(width auto)
 <Button variant="outline"> ---> 黑框黑字款（例如開通清單的「修改」）
 <Button variant="danger"> ---> 實心橘底白字款（不可復原的確認，例如刪除帳號燈箱的「確認刪除」，Figma 545:2094）
+<Button variant="demo" width="hug">模擬入帳</Button> ---> 灰色虛線框款（demo 專用、真實上線不會有的按鈕，例如請前往完成付款頁的「模擬入帳」）
 <Button disabled>登入</Button> ---> 按鈕失效
 <Button size="sm" width="hug">前往填寫</Button> ---> 小尺寸（Figma Amilu/Button-sm），字級、內距、間距都跟著變小
 */
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'outline' | 'danger'
+    variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'demo'
     width?: 'full' | 'hug'
     size?: 'md' | 'sm'
   }>(),
@@ -101,6 +103,14 @@ withDefaults(
   transition: background 0.3s ease;
 }
 
+//-----demo 專用按鈕樣式（灰色虛線框）-----//
+.btn--demo {
+  background: transparent;
+  color: var(--color-button-demo);
+  border: 1px dashed var(--color-button-demo);
+  transition: background 0.3s ease;
+}
+
 //-----按鈕失效樣式-----//
 .btn:disabled {
   cursor: not-allowed;
@@ -111,7 +121,9 @@ withDefaults(
 //-----hover裝置限制-----//
 @media (hover: hover) {
   // 彩虹漸層 hover 只給主按鈕；次要、黑框、危險款各自換底色
-  .btn:not(.btn--secondary):not(.btn--outline):not(.btn--danger):not(:disabled):hover::before {
+  .btn:not(.btn--secondary):not(.btn--outline):not(.btn--danger):not(.btn--demo):not(
+      :disabled
+    ):hover::before {
     opacity: 1;
   }
 
@@ -121,6 +133,10 @@ withDefaults(
 
   .btn--outline:not(:disabled):hover {
     background: var(--color-button-followed-bg);
+  }
+
+  .btn--demo:not(:disabled):hover {
+    background: var(--color-button-demo-hover-bg);
   }
 
   // Figma 沒畫 hover，前端自訂：底色深一階

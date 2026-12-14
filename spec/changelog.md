@@ -5,6 +5,8 @@
 
 ## 2026/12/14
 
+- 網址（structure.md 3.5）：新增委託成立頁 `/orders/:orderId/established`。
+- 視覺（design-spec.md 色彩表）：新增 demo 專用按鈕（灰色虛線框，`Button variant="demo"`），token `--color-button-demo`（neutral/500），用在請前往完成付款頁「模擬入帳」。
 - 付款（features.md 4.3、4.4，order-lifecycle 三、四，acceptance）：拿掉「通知已付款」「通知已補款」「通知已補付」三處按鈕與 `PAYMENT.status`「已通知待確認」。理由：ATM 虛擬帳號由銀行自動回報入帳；有通知按鈕時，沒匯款先按通知會讓付款卡在中間狀態、逃過逾期取消。「已補款待確認」狀態跟著消失。
 - 付款（features.md 4.3）：原「沒有付款成功頁」改成**委託成立頁**（一次頁）：甲乙各自第一次點進案件時看到一次，文案分兩版；付款逾期取消通知頁也改為一次頁。
 - 資料（data-model.md 4.4）：已取消的訂單，`cancel_reason` 空值＝付款逾期由系統取消，有值＝有人按取消。

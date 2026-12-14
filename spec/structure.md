@@ -155,6 +155,7 @@ page ─▶ composable／store ─▶ api.ts ─▶ shared/api/client.ts ─▶ 
 | 委託 | `/orders/:orderId` 🔒 | 案件頁（依狀態：待報價、報價、討論牆、結案） | Default | 4.2、4.4、4.5 |
 | 委託 | `/orders/:orderId/payment` 🔒 | 付款資訊頁 | Default | 4.3 |
 | 委託 | `/orders/:orderId/payment/transfer` 🔒 | 請前往完成付款（補款、補付共用） | Default | 4.3、4.4、4.5 |
+| 委託 | `/orders/:orderId/established` 🔒 | 付款完成，委託正式成立（一次頁，甲乙各看一次） | Default | 4.3 |
 | 委託 | `/orders/:orderId/cancelled` 🔒 | 已成功取消／付款逾期通知 | Default | 4.3、4.8 |
 | 委託 | `/orders/:orderId/contract` 🔒 | 契約紀錄 | Default | 4.6 |
 | 其他 | `/about` | 網站說明（header「瞭解網站」、footer「網站說明」） | Default | — |

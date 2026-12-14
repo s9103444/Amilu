@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價完成；第 6 輪取消委託完成（2026/12/11）；第 7 輪甲方付款進行中（③ 付款資訊頁完成並經瀏覽器確認 2026/12/12；④ 請前往完成付款頁 2026/12/14 開始，spec 已補），見下方「案件頁」。
+**案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價完成；第 6 輪取消委託完成（2026/12/11）；第 7 輪甲方付款進行中（③ 付款資訊頁完成並經瀏覽器確認 2026/12/12；④ 請前往完成付款頁、委託成立頁 2026/12/14 完成並經瀏覽器確認，下次從逾期取消頁開始），見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
 個人專頁上傳燈箱：新增、編輯、刪除都能存（2026/11/26，假資料），見下方「個人專頁」；剩**瀏覽器確認**第 1～4 件，和 header 送出後重抓。
@@ -316,7 +316,13 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
      - ✅ spec（2026/12/14）：拿掉付款／補款／補付三處「通知已○○」與 `PAYMENT.status` 已通知待確認；委託成立頁、逾期取消頁改為一次頁（甲乙各看一次）；新表 `ORDER_NOTICE_SEEN`（data-model #20 FigJam 待同步）；api.md `actions` 只剩 `simulate_paid`、新增 `seen_notices`／`POST notices/{type}/seen`；changelog 12/14
      - ✅ 程式跟著清：`PaymentStatus` 列全部 6 個、`top-up-pending-confirm` 從 types／statusLabel／playground 拿掉
      - ✅ 資料層（2026/12/14，type-check 通過）：型別 `PaymentStatus`、`NoticeOnceType`、`UserSeenType`、`SubmitSimulatePaymentResult`；mock `MOCK_PAGE_SEEN`；api `submitSimulatePayment`、`userHaveSeen`（只讀）、`addHaveSeen`（一次頁打開時寫）
-     - ⬜ 下一階段：路由、transfer 頁、委託成立頁、案件頁 onMounted 依狀態＋看過沒轉一次頁
+     - ✅ 路由 `order-transfer`（`/orders/:orderId/payment/transfer`）；付款資訊頁已送出過方案、送出成功都 `replace` 到 transfer 頁；`OrderTransferPage` onMounted 擋人（登入 → 案件／委託人／待付款 → 沒方案送去付款資訊頁）（2026/12/14，type-check 通過）
+     - ✅ transfer 頁畫面（Claude 建，2026/12/14）：五項資料、`formatDateTime`（換當地時區）、Button `variant="demo"`＋token `--color-button-demo`；按鈕：前往約稿管理（push）、模擬入帳 → `submitSimulatePayment` → 失敗紅字、成功 replace 到委託成立頁
+     - ✅ 委託成立頁 `OrderEstablishedPage`（Claude 建）＋路由 `order-established`（`/orders/:orderId/established`，structure.md 已補）：擋人（當事人＋製作中）→ `addHaveSeen('委託成立')` → 顯示；文案分甲乙
+     - ✅ 瀏覽器確認 transfer 頁與委託成立頁（2026/12/14）
+     - ⬜ **下次從這裡開始**：逾期取消（mock 放一筆一開始就逾期取消的訂單＋`OrderCancelledPage` 分手動／逾期兩版＋`addHaveSeen('付款逾期取消')`，12/14 決定用 mock）
+     - ⬜ 案件頁 onMounted 依狀態＋看過沒轉一次頁（委託成立、付款逾期取消）
+     - ℹ️ 製作中＝同一個案件頁顯示委託討論牆，詳情收進左側「委託項目檢視」，不另開路由；製作中的暫時佔位按鈕不做，下一輪直接做討論牆（12/14 決定）
      - 🔄 引導改提問模式（彥廷 12/14 要求）：✅ 已取消看 `cancel_reason` 是不是 null 分辨逾期（寫進 data-model 4.4）；下一階段：資料層（型別、mock、api）
      - ⬜ A 型別 B api C 路由 D 付款資訊頁改導向 E transfer 頁擋人 F 畫面 G 三顆按鈕 H 案件頁等待按鈕 I 瀏覽器確認（步驟見引導面板「目前引導」）
    - ⬜ ⑤ 付款逾期通知（共用 OrderCancelledPage）

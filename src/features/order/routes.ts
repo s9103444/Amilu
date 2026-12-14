@@ -29,4 +29,16 @@ export const orderRoutes = [
     component: () => import('@/features/order/pages/OrderPaymentPage.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: 'orders/:orderId/payment/transfer',
+    name: 'order-transfer',
+    component: () => import('@/features/order/pages/OrderTransferPage.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: 'orders/:orderId/established',
+    name: 'order-established',
+    component: () => import('@/features/order/pages/OrderEstablishedPage.vue'),
+    meta: { requiresAuth: true },
+  },
 ]

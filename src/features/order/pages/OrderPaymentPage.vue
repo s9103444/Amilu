@@ -88,7 +88,7 @@
     </section>
     <div class="submit-area">
       <FormCheckbox v-model="agreed">我已確認付款方案與金額，並同意第三方支付服務條款</FormCheckbox>
-      <!-- 【付款流程③：按確認送出】onSubmit() → 成功回案件頁（④ 做好後改去請前往完成付款頁）；失敗顯示下方訊息 -->
+      <!-- 【付款流程③：按確認送出】onSubmit() → 成功轉去請前往完成付款頁；失敗顯示下方訊息 -->
       <Button :disabled="!canSubmit" @click="onSubmit()">確認送出</Button>
       <p v-if="submitError" class="text-small submit-error">{{ submitError }}</p>
     </div>
@@ -98,8 +98,8 @@
 <script setup lang="ts">
 /*
 頁面：付款資訊（/orders/:orderId/payment，features.md 4.3）
-案件頁「前往付款」進來；只有委託人、待付款、還沒送出過付款方案時看得到
-選方案、勾同意、按「確認送出」→ submitPaymentPlan（③-3 做）
+案件頁「前往付款」進來；只有委託人、待付款、還沒送出過付款方案時看得到（已送出過直接轉去 transfer 頁）
+選方案、勾同意、按「確認送出」→ submitPaymentPlan → 成功轉去請前往完成付款頁（/payment/transfer）
 */
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/features/account/store'
@@ -134,14 +134,14 @@ onMounted(async () => {
   const paymentResult = await fetchPayment(orderId)
   const result = await fetchOrderDetail(orderId)
 
-  // 找不到案件、不是委託人、不是待付款、已送出過方案：導回案件頁，return 掉，畫面不顯示
-  if (
-    !result ||
-    result.commissioner_id !== me.id ||
-    result.status !== 'awaiting-payment' ||
-    paymentResult // ④ 做好後：已送出過要拆出來，改導到 /orders/:orderId/payment/transfer
-  ) {
+  // 找不到案件、不是委託人、不是待付款：導回案件頁，return 掉，畫面不顯示
+  if (!result || result.commissioner_id !== me.id || result.status !== 'awaiting-payment') {
     router.replace(`/orders/${orderId}`)
+    return
+  }
+  // 已送出過方案（有虛擬帳號）：不用再選，直接轉去請前往完成付款頁；放在上面那個 if 後面，別人的單、已入帳的單才不會被送進去
+  if (paymentResult) {
+    router.replace(`/orders/${orderId}/payment/transfer`)
     return
   }
   order.value = result
@@ -186,7 +186,8 @@ async function onSubmit() {
     submitError.value = result.message
     return
   }
-  router.replace(`/orders/${orderId}`)
+  // 【付款流程③：送出成功】轉去請前往完成付款頁，用 replace：按上一頁不會回到已送出的付款資訊頁
+  router.replace(`/orders/${orderId}/payment/transfer`)
 }
 </script>
 

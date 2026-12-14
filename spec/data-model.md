@@ -243,6 +243,6 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 
 19. **已決議、Figma 待同步**（2026/12/11）：委託詳情頁甲方收到報價（Figma 596:7362）排程卡的日期與金額寫「確認中」是錯的，應顯示乙方填好的值（唯讀，features.md 4.3）。
 
-20. **已決議、FigJam／Figma 待同步**（2026/12/14）：①FigJam 新增表 `ORDER_NOTICE_SEEN`（PK `order_id`＋`user_id`＋`notice_type`，另有 `seen_at`），畫 ORDER、USER 兩條 1 對 0..N 關聯線②`PAYMENT.status` 拿掉「已通知待確認」③Figma 請前往完成付款／補款頁拿掉「通知已付款」「通知已補款」按鈕④案件狀態標籤拿掉「已補款待確認」⑤委託成立頁文案拿掉「5 天內未確認，系統會自動代為確認」，並補乙方版（features.md 4.3）。
+20. **已決議、FigJam／Figma 待同步**（2026/12/14）：①FigJam 新增表 `ORDER_NOTICE_SEEN`（PK `order_id`＋`user_id`＋`notice_type`，另有 `seen_at`），畫 ORDER、USER 兩條 1 對 0..N 關聯線②`PAYMENT.status` 拿掉「已通知待確認」③Figma 請前往完成付款／補款頁拿掉「通知已付款」「通知已補款」按鈕④案件狀態標籤拿掉「已補款待確認」⑤委託成立頁文案拿掉「5 天內未確認，系統會自動代為確認」，並補乙方版（features.md 4.3）⑥請前往完成付款頁委託摘要的「作者名稱 @im_temp_id」應是創作者（前端顯示 `創作者暱稱 @創作者ID`）⑦新增 demo 按鈕樣式（灰色虛線框）到按鈕元件。
 
 另外 --Amilu repo 的 `討論紀錄/延伸檔案/ER模型-實體初步草案.md`（不在這個 repo，見 [README](README.md#外部連結)）是較早的文字草案，若與 FigJam 不一致，以 FigJam 為準。
