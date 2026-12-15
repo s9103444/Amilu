@@ -41,4 +41,10 @@ export const orderRoutes = [
     component: () => import('@/features/order/pages/OrderEstablishedPage.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: 'orders/:orderId/failed',
+    name: 'order-failed',
+    component: () => import('@/features/order/pages/OrderfailedPage.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
