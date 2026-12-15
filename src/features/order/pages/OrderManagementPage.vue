@@ -173,7 +173,8 @@ function actionOf(order: OrderListItem): CardAction {
   if (order.status === 'completed' || order.status === 'terminated') {
     return { button: '查看結案' } // 兩邊一樣
   }
-  return { note: '委託已取消' } // 剩下的只有已取消：沒有結案畫面可進（features.md 4.5），不放按鈕
+  // 剩下的只有已取消（手動取消或付款逾期），兩邊一樣：進唯讀案件頁；逾期且還沒看過通知的，案件頁會先轉去逾期通知頁（features.md 3.7、4.3）
+  return { button: '查看結案' }
 }
 
 // 【流程⑤：頁面打開時跑一次】問我有沒有開通創作者；切頁籤不會改變這件事，所以不放進 watch

@@ -179,7 +179,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted, computed } from 'vue'
-import { fetchOrderDetail, submitQuote, cancelOrder } from '@/features/order/api'
+import { fetchOrderDetail, submitQuote, cancelOrder, userHaveSeen } from '@/features/order/api'
 import { useAuthStore } from '@/features/account/store'
 import type { OrderDetail, StageNo, NewQuote } from '@/features/order/types'
 import { formatDate } from '@/features/order/formatDate'
@@ -219,7 +219,20 @@ const showCancel = ref(false)
 
 onMounted(async () => {
   order.value = await fetchOrderDetail(orderId)
-
+  const expiredHaveSeen = await userHaveSeen(orderId, '付款逾期取消')
+  const successHaveSeen = await userHaveSeen(orderId, '委託成立')
+  if (
+    order.value?.status === 'cancelled' &&
+    !order.value?.cancel_reason &&
+    expiredHaveSeen === false
+  ) {
+    router.replace(`/orders/${orderId}/cancelled`)
+    return
+  }
+  if (order.value?.status === 'in-progress' && successHaveSeen === false) {
+    router.replace(`/orders/${orderId}/established`)
+    return
+  }
   quote.value = order.value?.quote_amount ?? null
   startDate.value = order.value?.work_start_date ?? ''
   deadlinesDraft.value = { ...deadlines.value }

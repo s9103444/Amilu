@@ -294,6 +294,24 @@ export const MOCK_ORDER_AWAITING_PAYMENT_NO_DEPOSIT: Order = {
   rating_for_creator: null,
 }
 
+// 已委託｜歷史：付款逾期，系統自動取消（features.md 4.3 最後一點）
+// 一開始就是逾期取消後的狀態（12/14 決定用 mock，不做計時）；cancel_reason 是 null ＝ 逾期（data-model.md 4.4）
+// 測一次頁：im_temp_id、moon_sketch 各自第一次點進來先看到逾期通知，看過之後點進來是唯讀案件頁
+export const MOCK_ORDER_PAYMENT_EXPIRED: Order = {
+  order_id: 'o_014',
+  creator_id: 'moon_sketch',
+  commissioner_id: me.id,
+  item_title_snapshot: '角色立繪（全身含背景）',
+  status: 'cancelled',
+  quote_amount: 3000,
+  revision_count_snapshot: 2,
+  stage_plan_snapshot: '三點分段',
+  created_at: '2026-12-01T11:00:00+08:00',
+  completed_at: null,
+  terminated_at: null,
+  rating_for_creator: null,
+}
+
 export const MOCK_ORDER_CANCELLED: Order = {
   order_id: 'o_005',
   creator_id: 'painter_01',
@@ -400,6 +418,7 @@ export const MOCK_ORDERS: Order[] = [
   MOCK_ORDER_AWAITING_QUOTE_OPEN_CREATOR,
   MOCK_ORDER_AWAITING_PAYMENT_NO_DEPOSIT,
   MOCK_ORDER_CANCELLED,
+  MOCK_ORDER_PAYMENT_EXPIRED,
   MOCK_ORDER_RECEIVED_AWAITING_PAYMENT,
   MOCK_ORDER_RECEIVED_IN_PROGRESS,
   MOCK_ORDER_RECEIVED_TERMINATED,
@@ -437,7 +456,7 @@ export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
 
 // 案件頁（features.md 4.2）要的申請內容，用 order_id 對應 MOCK_ORDERS／MOCK_ORDER_LIST（像 JOIN）
 // 目前有待報價的 o_004（Figma 595:6510，創作者 painter_01 暫不接案）、o_011（創作者 moon_sketch 接案中）、
-// 待付款且無訂金的 o_013；其餘訂單的案件頁還沒做，之後補
+// 待付款且無訂金的 o_013、付款逾期取消的 o_014；其餘訂單的案件頁還沒做，之後補
 // 快照欄位是送出申請當時複製的值，之後創作者改設定不會跟著變
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
 export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
@@ -487,6 +506,21 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
     work_end_date: '2027-01-05',
     cancel_reason: null,
   },
+  o_014: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '角色設定見附圖，背景以森林為主。',
+    license_level: '個人',
+    budget: 3000,
+    expected_date: '2026-12-31',
+    reference_images: [characterArt],
+    item_description_snapshot: '全身角色立繪，含簡單場景背景，交付 PSD 分層檔與高解析 PNG。',
+    deposit_percent_snapshot: '30%',
+    work_start_date: '2026-12-08',
+    work_end_date: '2026-12-28',
+    cancel_reason: null, // null ＝ 付款逾期由系統取消，不是有人按取消
+  },
 }
 
 // 案件頁的階段交稿日，用 order_id 對應；待報價的案件還沒有，所以一開始是空的
@@ -498,6 +532,12 @@ export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadl
     { stage_no: 1, deadline: '2026-12-20' },
     { stage_no: 4, deadline: '2026-12-28' },
     { stage_no: 5, deadline: '2027-01-05' },
+  ],
+  // o_014 報價後逾期沒付款被取消，報價時填的日期還留著
+  o_014: [
+    { stage_no: 1, deadline: '2026-12-12' },
+    { stage_no: 4, deadline: '2026-12-20' },
+    { stage_no: 5, deadline: '2026-12-28' },
   ],
 }
 

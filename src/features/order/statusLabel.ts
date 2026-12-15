@@ -1,8 +1,8 @@
 import type { OrderStatusTagStatus } from '@/features/order/types'
 
 export const ORDER_STATUS_LABEL: Record<OrderStatusTagStatus, string> = {
-  'awaiting-quote': '待乙方報價',
-  'awaiting-payment': '待甲方付款',
+  'awaiting-quote': '待對方報價',
+  'awaiting-payment': '待付款',
   'in-progress': '製作中',
   completed: '已完成',
   cancelled: '已取消',

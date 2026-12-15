@@ -10,12 +10,22 @@
         stroke-linejoin="round"
       />
     </svg>
-    <div class="text">
-      <h1 class="text-h3 title">已成功取消本次委託</h1>
-      <p class="text-caption description">
-        很遺憾本次合作發生了一些插曲，這次的委託已經取消。若委託人已完成匯款，<br />款項將原路退回。期待下次還有機會一起完成好作品！
-      </p>
-    </div>
+    <template v-if="!isExpired">
+      <div class="text">
+        <h1 class="text-h3 title">已成功取消本次委託</h1>
+        <p class="text-caption description">
+          很遺憾本次合作發生了一些插曲，這次的委託已經取消。若委託人已完成匯款，<br />款項將原路退回。期待下次還有機會一起完成好作品！
+        </p>
+      </div>
+    </template>
+    <template v-else>
+      <div class="text">
+        <h1 class="text-h3 title">委託已逾期取消</h1>
+        <p class="text-caption description">
+          委託人未在付款期限內完成付款，這次的委託已由系統自動取消。期待下次還有機會一起完成好作品！
+        </p>
+      </div>
+    </template>
     <div class="actions">
       <!-- 【點按鈕】前往約稿管理／首頁（features.md 4.8） -->
       <Button class="action-btn" variant="outline" @click="router.push('/me/orders')"
@@ -35,11 +45,12 @@
 import { onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Button from '@/shared/components/Button.vue'
-import { fetchOrderDetail } from '@/features/order/api'
+import { addHaveSeen, fetchOrderDetail } from '@/features/order/api'
 
 const router = useRouter()
 const route = useRoute()
 const isReady = ref(false)
+const isExpired = ref(false)
 
 const orderId = String(route.params.orderId)
 
@@ -50,6 +61,8 @@ onMounted(async () => {
     router.replace(`/orders/${orderId}`)
     return
   }
+  isExpired.value = !result.cancel_reason ? true : false
+  if (isExpired.value) await addHaveSeen(orderId, '付款逾期取消')
   isReady.value = true
 })
 </script>
