@@ -56,6 +56,14 @@ export type OrderStage = {
   stage_no: StageNo
   deadline: string // 'YYYY-MM-DD'
   confirm_status: '未確認' | '已確認' // 欄位表 2026/11/11 定案（data-model.md 第 6 節 #14）
+  submitted_at: string | null
+}
+
+export type OrderStageImage = {
+  stage_id: string
+  seq_no: number
+  draft_url: string
+  final_url: string
 }
 
 // 【零件】一方的暱稱和頭像｜組成 OrderListItem、OrderDetail、ApplyInfo
@@ -98,7 +106,9 @@ export type OrderDetail = Order &
   OrderApplication & {
     creator: OrderPartySummary & { is_open: boolean } // is_open：Amilu 燈，後端算好（data-model.md 5.1）；案件頁小卡的「接案中」標籤用
     commissioner: OrderPartySummary
-    stages: { stage_no: StageNo; deadline: string }[] // 待報價時是空陣列
+    stages: (Pick<OrderStage, 'stage_no' | 'deadline' | 'confirm_status' | 'submitted_at'> & {
+      images: string[]
+    })[]
   }
 
 // 【零件】申請頁的一個可委託項目｜組成 ApplyInfo；CommissionItemSelect 用
