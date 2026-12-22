@@ -8,6 +8,7 @@ import type {
   Order,
   OrderListItem,
   OrderStage,
+  OrderStageImage,
   OrderApplication,
   StageNo,
   PaymentInfo,
@@ -16,6 +17,10 @@ import type {
 import { MOCK_USERS } from '@/mocks/user'
 import gameArt from '@/assets/purpose/game-art.webp'
 import characterArt from '@/assets/category/character-art.webp'
+import work03 from '@/assets/work/work-03.webp'
+import work05 from '@/assets/work/work-05.webp'
+import work08 from '@/assets/work/work-08.webp'
+import work11 from '@/assets/work/work-11.webp'
 
 // 目前登入的人（自己）和聊天的對象
 const me = MOCK_USERS[0]!
@@ -114,6 +119,7 @@ export const MOCK_STAGES_IN_PROGRESS: OrderStage[] = [
     stage_no: 1,
     deadline: '2026-10-11',
     confirm_status: '未確認',
+    submitted_at: null,
   },
   {
     stage_id: 's_002',
@@ -121,6 +127,7 @@ export const MOCK_STAGES_IN_PROGRESS: OrderStage[] = [
     stage_no: 2,
     deadline: '2026-10-13',
     confirm_status: '未確認',
+    submitted_at: null,
   },
   {
     stage_id: 's_003',
@@ -128,6 +135,7 @@ export const MOCK_STAGES_IN_PROGRESS: OrderStage[] = [
     stage_no: 3,
     deadline: '2026-10-20',
     confirm_status: '未確認',
+    submitted_at: null,
   },
   {
     stage_id: 's_004',
@@ -135,6 +143,7 @@ export const MOCK_STAGES_IN_PROGRESS: OrderStage[] = [
     stage_no: 4,
     deadline: '2026-10-31',
     confirm_status: '未確認',
+    submitted_at: null,
   },
   {
     stage_id: 's_005',
@@ -142,6 +151,7 @@ export const MOCK_STAGES_IN_PROGRESS: OrderStage[] = [
     stage_no: 5,
     deadline: '2026-11-05',
     confirm_status: '未確認',
+    submitted_at: null,
   },
 ]
 
@@ -168,6 +178,7 @@ export const MOCK_STAGES_THREE_STAGE: OrderStage[] = [
     stage_no: 1,
     deadline: '2026-10-11',
     confirm_status: '已確認',
+    submitted_at: '2026-10-10T20:00:00+08:00',
   },
   {
     stage_id: 's_007',
@@ -175,6 +186,7 @@ export const MOCK_STAGES_THREE_STAGE: OrderStage[] = [
     stage_no: 4,
     deadline: '2026-10-25',
     confirm_status: '未確認',
+    submitted_at: '2026-10-24T21:30:00+08:00',
   },
   {
     stage_id: 's_008',
@@ -182,6 +194,7 @@ export const MOCK_STAGES_THREE_STAGE: OrderStage[] = [
     stage_no: 5,
     deadline: '2026-11-05',
     confirm_status: '未確認',
+    submitted_at: null,
   },
 ]
 
@@ -208,6 +221,7 @@ export const MOCK_STAGES_COMPLETED: OrderStage[] = [
     stage_no: 1,
     deadline: '2026-10-05',
     confirm_status: '已確認',
+    submitted_at: '2026-10-04T19:00:00+08:00',
   },
   {
     stage_id: 's_010',
@@ -215,6 +229,7 @@ export const MOCK_STAGES_COMPLETED: OrderStage[] = [
     stage_no: 2,
     deadline: '2026-10-10',
     confirm_status: '已確認',
+    submitted_at: '2026-10-09T22:00:00+08:00',
   },
   {
     stage_id: 's_011',
@@ -222,6 +237,7 @@ export const MOCK_STAGES_COMPLETED: OrderStage[] = [
     stage_no: 3,
     deadline: '2026-10-15',
     confirm_status: '已確認',
+    submitted_at: '2026-10-14T20:30:00+08:00',
   },
   {
     stage_id: 's_012',
@@ -229,6 +245,7 @@ export const MOCK_STAGES_COMPLETED: OrderStage[] = [
     stage_no: 4,
     deadline: '2026-10-20',
     confirm_status: '已確認',
+    submitted_at: '2026-10-19T21:00:00+08:00',
   },
   {
     stage_id: 's_013',
@@ -236,7 +253,123 @@ export const MOCK_STAGES_COMPLETED: OrderStage[] = [
     stage_no: 5,
     deadline: '2026-10-28',
     confirm_status: '已確認',
+    submitted_at: '2026-10-27T18:00:00+08:00',
   },
+]
+
+export const MOCK_ORDER_STAGES: OrderStage[] = [
+  ...MOCK_STAGES_IN_PROGRESS,
+  ...MOCK_STAGES_THREE_STAGE,
+  ...MOCK_STAGES_COMPLETED,
+  // o_007（我是創作者、五點分段）：第 1、2 階段已確認，第 3 階段還沒上傳
+  {
+    stage_id: 'o_007_01',
+    order_id: 'o_007',
+    stage_no: 1,
+    deadline: '2026-10-10',
+    confirm_status: '已確認',
+    submitted_at: '2026-10-09T20:00:00+08:00',
+  },
+  {
+    stage_id: 'o_007_02',
+    order_id: 'o_007',
+    stage_no: 2,
+    deadline: '2026-10-17',
+    confirm_status: '已確認',
+    submitted_at: '2026-10-16T20:00:00+08:00',
+  },
+  {
+    stage_id: 'o_007_03',
+    order_id: 'o_007',
+    stage_no: 3,
+    deadline: '2026-10-24',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_007_04',
+    order_id: 'o_007',
+    stage_no: 4,
+    deadline: '2026-10-31',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_007_05',
+    order_id: 'o_007',
+    stage_no: 5,
+    deadline: '2026-11-07',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  // o_013（待付款、三點分段 1／4／5）：報價時建好，還沒開工
+  {
+    stage_id: 'o_013_01',
+    order_id: 'o_013',
+    stage_no: 1,
+    deadline: '2026-12-20',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_013_04',
+    order_id: 'o_013',
+    stage_no: 4,
+    deadline: '2026-12-28',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_013_05',
+    order_id: 'o_013',
+    stage_no: 5,
+    deadline: '2027-01-05',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  // o_014（付款逾期取消）：報價時填的日期還留著
+  {
+    stage_id: 'o_014_01',
+    order_id: 'o_014',
+    stage_no: 1,
+    deadline: '2026-12-12',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_014_04',
+    order_id: 'o_014',
+    stage_no: 4,
+    deadline: '2026-12-20',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+  {
+    stage_id: 'o_014_05',
+    order_id: 'o_014',
+    stage_no: 5,
+    deadline: '2026-12-28',
+    confirm_status: '未確認',
+    submitted_at: null,
+  },
+]
+
+// 階段稿件圖片表（ORDER_STAGE_IMAGE）：一列＝某階段的一張圖，用 stage_id 對應階段表；只有已上傳的階段有
+// draft_url 是牆上看的稿，final_url 結案後才給下載（製作中不回傳）
+export const MOCK_ORDER_STAGE_IMAGES: OrderStageImage[] = [
+  // o_002：草稿 2 張、精稿 1 張
+  { stage_id: 's_006', seq_no: 1, draft_url: work03, final_url: work03 },
+  { stage_id: 's_006', seq_no: 2, draft_url: work05, final_url: work05 },
+  { stage_id: 's_007', seq_no: 1, draft_url: work08, final_url: work08 },
+  // o_003（已完成）：每階段 1 張
+  { stage_id: 's_009', seq_no: 1, draft_url: work03, final_url: work03 },
+  { stage_id: 's_010', seq_no: 1, draft_url: work05, final_url: work05 },
+  { stage_id: 's_011', seq_no: 1, draft_url: work08, final_url: work08 },
+  { stage_id: 's_012', seq_no: 1, draft_url: work11, final_url: work11 },
+  { stage_id: 's_013', seq_no: 1, draft_url: work11, final_url: work11 },
+  // o_007：第 1、2 階段各 1 張
+  { stage_id: 'o_007_01', seq_no: 1, draft_url: work05, final_url: work05 },
+  { stage_id: 'o_007_02', seq_no: 1, draft_url: work11, final_url: work11 },
 ]
 
 // ── 約稿管理列表用（features.md 3.7）──
@@ -434,16 +567,18 @@ const PAYMENT_DUE_AT: Record<string, string> = {
   o_006: '2026-10-17T13:00:00+08:00',
 }
 
-// 目前階段（第一個未確認的階段）：只有製作中的案件有
-const CURRENT_STAGE: Record<string, OrderListItem['current_stage']> = {
-  o_001: { stage_no: 1, deadline: '2026-10-11' }, // 同 MOCK_STAGES_IN_PROGRESS
-  o_002: { stage_no: 4, deadline: '2026-10-25' }, // 同 MOCK_STAGES_THREE_STAGE（草稿已確認）
-  o_007: { stage_no: 3, deadline: '2026-10-24' },
-}
-
 function toParty(userId: string) {
   const user = MOCK_USERS.find((u) => u.id === userId)!
   return { id: user.id, nickname: user.nickname, avatar_url: user.avatar_url }
+}
+
+function toCurrentStage(order: Order) {
+  if (order.status !== 'in-progress') return null
+  const stage = MOCK_ORDER_STAGES.find(
+    (s) => s.order_id === order.order_id && s.confirm_status === '未確認',
+  )
+  if (!stage) return null
+  return { stage_no: stage.stage_no, deadline: stage.deadline }
 }
 
 export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
@@ -451,7 +586,7 @@ export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
   creator: toParty(order.creator_id),
   commissioner: toParty(order.commissioner_id),
   payment_due_at: PAYMENT_DUE_AT[order.order_id] ?? null,
-  current_stage: CURRENT_STAGE[order.order_id] ?? null,
+  current_stage: toCurrentStage(order),
 }))
 
 // 案件頁（features.md 4.2）要的申請內容，用 order_id 對應 MOCK_ORDERS／MOCK_ORDER_LIST（像 JOIN）
@@ -460,6 +595,52 @@ export const MOCK_ORDER_LIST: OrderListItem[] = MOCK_ORDERS.map((order) => ({
 // 快照欄位是送出申請當時複製的值，之後創作者改設定不會跟著變
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
 export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
+  // 製作中的 o_001、o_002、o_007（討論牆用）
+  o_001: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '肩膀以上，表情溫柔，背景淡色即可。',
+    license_level: '個人',
+    budget: 1800,
+    expected_date: '2026-11-10',
+    reference_images: [characterArt],
+    item_description_snapshot: '頭像（肩膀以上），含簡單背景，交付高解析 PNG。',
+    deposit_percent_snapshot: '30%',
+    work_start_date: '2026-10-04',
+    work_end_date: '2026-11-05',
+    cancel_reason: null,
+  },
+  o_002: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '社群頭貼用，表情開心。',
+    license_level: '個人',
+    budget: 1500,
+    expected_date: '2026-11-10',
+    reference_images: [characterArt],
+    item_description_snapshot: '頭像（肩膀以上），含簡單背景，交付高解析 PNG。',
+    deposit_percent_snapshot: '50%',
+    work_start_date: '2026-10-04',
+    work_end_date: '2026-11-05',
+    cancel_reason: null,
+  },
+  o_007: {
+    canvas_orientation: '直式',
+    custom_size: null,
+    age_rating: '全年齡',
+    spec_note: '全身立繪，服裝參考附圖。',
+    license_level: '商業',
+    budget: 4500,
+    expected_date: '2026-11-15',
+    reference_images: [characterArt, gameArt],
+    item_description_snapshot: '全身角色立繪，含簡單場景背景，交付 PSD 分層檔與高解析 PNG。',
+    deposit_percent_snapshot: '30%',
+    work_start_date: '2026-10-05',
+    work_end_date: '2026-11-07',
+    cancel_reason: null,
+  },
   o_004: {
     canvas_orientation: '直式',
     custom_size: null,
@@ -526,20 +707,6 @@ export const MOCK_ORDER_APPLICATIONS: Record<string, OrderApplication> = {
 // 案件頁的階段交稿日，用 order_id 對應；待報價的案件還沒有，所以一開始是空的
 // 創作者送出報價（submitQuote）時寫進來，fetchOrderDetail 再讀出來；重新整理後消失
 // 之後後端好了，改從 GET /orders/{id} 拿，到時候整段刪掉
-export const MOCK_ORDER_DETAIL_STAGES: Record<string, { stage_no: StageNo; deadline: string }[]> = {
-  // o_013 一開始就是報完價的狀態；三點分段的 stage_no 是 1／4／5，不遞補
-  o_013: [
-    { stage_no: 1, deadline: '2026-12-20' },
-    { stage_no: 4, deadline: '2026-12-28' },
-    { stage_no: 5, deadline: '2027-01-05' },
-  ],
-  // o_014 報價後逾期沒付款被取消，報價時填的日期還留著
-  o_014: [
-    { stage_no: 1, deadline: '2026-12-12' },
-    { stage_no: 4, deadline: '2026-12-20' },
-    { stage_no: 5, deadline: '2026-12-28' },
-  ],
-}
 
 export const MOCK_PAYMENTS: Record<string, PaymentInfo> = {}
 

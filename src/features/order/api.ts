@@ -1,7 +1,6 @@
 // order 功能的「後端呼叫」：頁面一律呼叫這裡，不直接 import mocks（structure.md 3.2）
 // 現在是假的，後端好了改成呼叫 GET /orders?role=&phase=、GET /me（api.md 草案），頁面不用動
 import { useAuthStore } from '@/features/account/store'
-import { MOCK_ORDER_LIST, MOCK_PAGE_SEEN } from '@/mocks/order'
 import type {
   ApplyInfo,
   CreateOrderResult,
@@ -17,11 +16,19 @@ import type {
   PaymentInfo,
   SubmitSimulatePaymentResult,
   NoticeOnceType,
+  OrderStage,
 } from '@/features/order/types'
 import { MOCK_CREATOR_PROFILES } from '@/mocks/creatorProfile'
 import { MOCK_USERS } from '@/mocks/user'
 import { MOCK_COMMISSION_ITEMS, MOCK_COMMISSION_ITEM_IMAGES } from '@/mocks/commissionItem'
-import { MOCK_ORDER_APPLICATIONS, MOCK_ORDER_DETAIL_STAGES, MOCK_PAYMENTS } from '@/mocks/order'
+import {
+  MOCK_ORDER_APPLICATIONS,
+  MOCK_ORDER_LIST,
+  MOCK_ORDER_STAGES,
+  MOCK_ORDER_STAGE_IMAGES,
+  MOCK_PAGE_SEEN,
+  MOCK_PAYMENTS,
+} from '@/mocks/order'
 
 // 進行中／歷史怎麼分：features.md 3.7（歷史＝三種終態）
 const ONGOING_STATUSES: OrderStatus[] = ['awaiting-quote', 'awaiting-payment', 'in-progress'] // 進行中的 3 種
@@ -167,11 +174,17 @@ export async function fetchOrderDetail(orderId: string): Promise<OrderDetail | n
   const creatorProfile = MOCK_CREATOR_PROFILES.find((row) => row.user_id === theOrder.creator_id)
   const hasItem = MOCK_COMMISSION_ITEMS.some((item) => item.creator_id === theOrder.creator_id)
   const isOpen = creatorProfile?.light_status === '開放' && hasItem && creatorProfile.store_approved
+  const theStages = MOCK_ORDER_STAGES.filter((stage) => stage.order_id === orderId)
   return {
     ...theOrder,
     ...theOrderApplication,
     creator: { ...theOrder.creator, is_open: isOpen },
-    stages: MOCK_ORDER_DETAIL_STAGES[orderId] ?? [], // 送出報價（submitQuote）後才有，待報價時是空陣列
+    stages: theStages.map((stage) => ({
+      ...stage,
+      images: MOCK_ORDER_STAGE_IMAGES.filter((image) => image.stage_id === stage.stage_id).map(
+        (img) => img.draft_url,
+      ),
+    })),
   }
 }
 
@@ -191,7 +204,14 @@ export async function submitQuote(orderId: string, data: NewQuote): Promise<Subm
   theOrder.status = 'awaiting-payment' //待甲方付款
   theOrderApplication.work_start_date = data.work_start_date
   theOrderApplication.work_end_date = data.stages[data.stages.length - 1]?.deadline ?? null
-  MOCK_ORDER_DETAIL_STAGES[orderId] = data.stages
+  const submitStage: OrderStage[] = data.stages.map((stage) => ({
+    ...stage,
+    stage_id: `${orderId}_0${stage.stage_no}`,
+    order_id: orderId,
+    confirm_status: '未確認',
+    submitted_at: null,
+  }))
+  MOCK_ORDER_STAGES.push(...submitStage)
 
   return { ok: true }
 }
