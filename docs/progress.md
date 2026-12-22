@@ -10,7 +10,7 @@
 
 ## 目前在做
 
-**委託討論牆**（2026/12/16 開始）：第 0 輪資料層進行中（提問引導），A 設計、B 型別完成，停在 C 假資料，見下方「委託討論牆」。
+**委託討論牆**（2026/12/16 開始）：第 0 輪資料層完成（2026/12/22），下一輪是第 1 輪案件頁換版面，見下方「委託討論牆」。
 **案件頁「待乙方報價」**（2026/12/7 開始）：第 0、1 輪完成（2026/12/9）；第 2、3 輪（左欄、右欄唯讀＋按鈕＋樣式）完成；第 4 輪創作者填報價程式完成（2026/12/10），剩瀏覽器確認；第 5 輪送出報價完成；第 6 輪取消委託完成（2026/12/11）；第 7 輪甲方付款進行中（③ 付款資訊頁完成並經瀏覽器確認 2026/12/12；④ 請前往完成付款頁、委託成立頁 2026/12/14 完成並經瀏覽器確認；⑤ 付款逾期取消 2026/12/15 完成並經瀏覽器確認），見下方「案件頁」。
 **委託申請頁**：第 0～9 輪程式完成（第 7 輪送出、第 8 輪草稿暫存還有項目待瀏覽器確認；第 9 輪 ACC-06 手機驗證 2026/12/7 完成並經瀏覽器確認），見下方「委託申請頁」。
 拼裝頁面：個人資料設定頁完成儲存、大頭照、刪除帳號（2026/11/18）；登入、註冊都已接假資料（2026/12/1）。
@@ -339,7 +339,7 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
 
 輪次規劃：0 資料層 → 1 案件頁換版面（左欄 `OrderSidePanel`＋右欄、切換「委託討論牆／委託項目檢視」）→ 2 貼文列表（操作列、空狀態、點圖預覽）→ 3 委託人確認該階段 → 4 創作者上傳燈箱。之後：只付訂金（確認收稿、前往補款、等待補款卡）、終止合作、結案畫面。
 
-1. 🔄 第 0 輪 資料層（2026/12/16，彥廷提問引導自己寫）
+1. ✅ 第 0 輪 資料層（2026/12/16～12/22，彥廷提問引導自己寫）
    - 起因：製作中的假訂單 o_001、o_002、o_007 沒有 `MOCK_ORDER_APPLICATIONS`，`fetchOrderDetail` 回 null；`OrderDetail.stages` 只有 `stage_no`、`deadline`，缺確認狀態、上傳時間、圖片
    - ℹ️ 階段的一生：報價時一次建好 3／5 列（未確認、`submitted_at` null、沒圖）→ 上傳＝那列更新 `submitted_at`＋圖片（不新增列）→ 委託人確認＝那列改已確認，下一列變目前階段
    - ℹ️ 資料路線：① mock 表（變數本身就是表）→ ② `fetchOrderDetail` 用 `order_id` 湊成一包 → ③ 頁面 computed 算衍生值 → ④ 元件只畫
@@ -349,13 +349,17 @@ Figma：甲方 `595:6510`、乙方填報價 `596:6687`、乙方三點分段 `596
      - 圖片另一張表 `ORDER_STAGE_IMAGE`（一個欄位只能放一個值；1～5 張、兩個網址）；回傳時圖片掛在各階段底下 `images`
      - 製作中牆上只用 `draft_url`；`final_url` 不回傳，下載等結案輪
    - ✅ B 型別（type-check 有 14 個預期錯誤，C、D 補完會消）：`OrderStage` 加 `submitted_at: string | null`；新增 `OrderStageImage`（`stage_id`、`seq_no`、`draft_url`、`final_url`）；`OrderDetail.stages` 改 `(Pick<OrderStage, 'stage_no' | 'deadline' | 'confirm_status' | 'submitted_at'> & { images: string[] })[]`
-   - 🔄 C 假資料（還沒動檔案，只回答設計）
-     - ✅ 三個 `MOCK_STAGES_*` 用 `...` 合併成一張階段表（`OrderStage[]`），`fetchOrderDetail` 用 `filter` 依 `order_id` 拿
-     - ✅ 刪 `MOCK_ORDER_DETAIL_STAGES`：`submitQuote` 改寫進合併表，新列 `stage_id` 用 `${orderId}_0${stage_no}`、`order_id` 用參數、未確認、`submitted_at` null；o_013、o_014 的日期手打成合併表的新列（同規則）
-     - ⬜ 刪 `CURRENT_STAGE` 後，`MOCK_ORDER_LIST` 的 `current_stage` 怎麼得到
-     - ⬜ o_002 草稿（已確認）、精稿（未確認）的 `submitted_at` 各填什麼；o_001、o_002、o_007 補 `MOCK_ORDER_APPLICATIONS`、稿件圖片表
-   - ⬜ D `fetchOrderDetail` 湊階段＋圖片；api.md 補 `GET /orders/{id}` 的 stages 欄位（依 `stage_no` 排序、製作中不回傳 `final_url`）
-   - ℹ️ 12/16 彥廷反映脈絡跟不上：題目在「表、變數、型別、回傳形狀」之間跳太多層。下次開始前先問要步驟清單、一次只問一層，還是照原本提問
+   - ✅ C 假資料（2026/12/22）
+     - ✅ 合併成 `MOCK_ORDER_STAGES`（三個 `MOCK_STAGES_*` 用 `...` 展開；零件留著給 playground）；補了 o_007（`o_007_01`～`05`）、o_013、o_014 的列，全部列補 `submitted_at`
+     - ✅ `MOCK_ORDER_LIST` 的 `current_stage` 改由 `toCurrentStage(order)` 從階段表算：不是製作中 → null；`find` 同訂單第一個未確認，找不到 → null。`CURRENT_STAGE` 已刪（算出結果與原手打值相同）
+     - ✅ 假資料（Claude 直接填）：o_001、o_002、o_007 的 `MOCK_ORDER_APPLICATIONS`；稿件圖片表 `MOCK_ORDER_STAGE_IMAGES`（o_002、o_003、o_007 已上傳的階段）；o_002 精稿＝已上傳未確認，o_001 全未上傳（測空狀態）
+     - ✅ 刪 `MOCK_ORDER_DETAIL_STAGES`，`submitQuote` 用 `map` 補滿 6 格後 `push` 進 `MOCK_ORDER_STAGES`
+   - ✅ D `fetchOrderDetail`：`filter` 出這筆訂單的階段，每列 `map` 加 `images`（圖片表 `filter` 同 `stage_id` → 只留 `draft_url`）；type-check 0 錯誤（2026/12/22）。✅ api.md 已補 stages 欄位（changelog 12/22）
+   - ℹ️ 12/16 彥廷反映脈絡跟不上：題目在「表、變數、型別、回傳形狀」之間跳太多層。12/22 起每步先畫流向圖（個人 skill `/map`），效果較好
+   - ℹ️ 12/22 收尾：下次開始的方式（彥廷要求）
+     - 先提示目前在處理哪一部分：第 0 輪資料層已完成（`fetchOrderDetail` 能回傳各階段＋圖片），接下來是**第 1 輪「案件頁換成討論牆版面」**（元件層）
+     - 再用問的，讓彥廷自己說下一步：① 這一輪做完畫面要多出什麼？② 那個畫面要的資料，型別在哪、從哪個 api 函式拿？③ 資料拿得到嗎（拿不到→資料層，拿得到→頁面／元件）
+     - 每次結束時，彥廷用自己的話在這裡寫兩三行「今天做了什麼、下一步是什麼」
 
 ## 預定
 
