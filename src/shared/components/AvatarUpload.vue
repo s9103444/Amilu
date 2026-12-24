@@ -8,7 +8,7 @@
       @click="emit('select')"
     >
       <img
-        :src="imageUrl ?? '/icons/plus-avatar.svg'"
+        :src="imageUrl ?? base + 'icons/plus-avatar.svg'"
         :class="{ 'avatar-upload__image': imageUrl }"
         :alt="imageUrl ? '目前的大頭照' : ''"
       />
@@ -48,6 +48,9 @@ withDefaults(
     description: '單張 5MB 以內，之後可在個人資料設定修改',
   },
 )
+
+const base = import.meta.env.BASE_URL
+
 // 使用者想選圖時通知頁面（左邊方塊、右邊按鈕共用）
 const emit = defineEmits<{ select: [] }>()
 </script>
