@@ -4,63 +4,60 @@
     <div v-else-if="order === null" class="content-not-found">查無此案件</div>
     <div v-else class="content-is-found">
       <p class="text-small breadcrumb">首頁／約稿管理／委託項目／{{ order.item_title_snapshot }}</p>
-      <div class="layout">
-        <!-- 左欄：報價資訊（唯讀） -->
-        <div class="content-column">
-          <div class="card">
-            <div class="content-title">
-              <span class="text-h3-m title">{{ order.item_title_snapshot }}</span>
-              <OrderStatusTag class="order-status-tag" :status="order.status" />
-              <span class="text-small hint">唯讀</span>
-            </div>
-            <p class="text-small description">{{ order.item_description_snapshot }}</p>
+      <div v-if="panelProps" class="wall-layout">
+        <OrderSidePanel
+          class="wall-side"
+          v-bind="panelProps"
+          :viewer-role="viewerRole === '乙方' ? 'creator' : 'commissioner'"
+          :active="activeMenu"
+          @select="onSelect"
+        />
+        <div class="wall-content">
+          <!-- 窄螢幕永遠顯示討論牆（項目檢視在燈箱裡）；桌機才照選單切換 -->
+          <div class="wall-view" :class="{ 'wall-view--off': activeMenu !== 'wall' }">
+            <DiscussionTitleBar
+              :role="viewerRole === '乙方' ? 'creator' : 'commissioner'"
+              :is-closed="order.status !== 'in-progress'"
+            />
           </div>
-          <!--左側資訊細項-->
-          <ul class="spec-list text-caption">
-            <li class="content-row">
-              <span>畫布方向</span><span>{{ order.canvas_orientation }}</span>
-            </li>
-            <li class="content-row">
-              <span>年齡分級</span><span>{{ order.age_rating }}</span>
-            </li>
-            <li class="content-row">
-              <span>授權範圍</span><span>{{ order.license_level }}</span>
-            </li>
-            <li class="content-row">
-              <span>排程方式</span><span>{{ order.stage_plan_snapshot }}製程</span>
-            </li>
-            <li class="content-row">
-              <span>修改次數</span><span>包含 {{ order.revision_count_snapshot }} 次修改</span>
-            </li>
-            <li v-if="order.budget !== null" class="content-row">
-              <span>委託預算</span><span>NT$ {{ order.budget.toLocaleString() }}</span>
-            </li>
-            <li v-if="order.expected_date" class="content-row">
-              <span>預期收件日期</span><span>{{ formatDate(order.expected_date) }}</span>
-            </li>
-          </ul>
-          <FormCheckbox :model-value="true" disabled class="consent"
-            >已閱讀並同意
-            Amilu《服務條款》與本委託授權條款，了解成品授權範圍以本次選擇為準。</FormCheckbox
-          >
-          <div class="content-description text-caption">
-            <span>補充規格說明</span>
-            <span>{{ order.spec_note }}</span>
-          </div>
-          <div class="divider"></div>
-          <div class="content-images text-caption">
-            <span>參考圖片</span>
-            <div class="image-wrapper">
-              <button
-                v-for="(image, index) in order.reference_images"
-                :key="index"
-                @click="previewIndex = index"
-              >
-                <img :src="image" alt="" />
-              </button>
-            </div>
+          <div v-if="activeMenu === 'item'" class="item-view">
+            <OrderItemView
+              :order="order"
+              :deadlines="deadlines"
+              :deposit-percent="depositPercent"
+            />
           </div>
         </div>
+        <div class="float-content">
+          <OrderFloatingButton class="panel-button" status="info" @click="showPanel = true" />
+          <Lightbox v-if="showPanel" size="sm" @close="showPanel = false">
+            <div class="panel-lightbox">
+              <OrderSidePanel
+                class="order-panel-float"
+                v-bind="panelProps"
+                :viewer-role="viewerRole === '乙方' ? 'creator' : 'commissioner'"
+                :active="activeMenu"
+                hideMenu
+              />
+              <OrderItemView
+                :order="order"
+                :deadlines="deadlines"
+                :deposit-percent="depositPercent"
+              />
+              <Button
+                v-if="order.status === 'in-progress'"
+                class="btn-terminate"
+                variant="outline"
+                @click="onSelect('terminate')"
+                >申請終止合作</Button
+              >
+            </div>
+          </Lightbox>
+        </div>
+      </div>
+      <div v-else class="layout">
+        <!-- 左欄：委託內容（唯讀） -->
+        <OrderInfoCard class="info-main" :order="order" />
         <!-- 右欄：雙方資訊欄（顯示對方）＋委託排程欄位（甲方唯讀/乙方可編輯）-->
         <div class="info-column">
           <div v-if="otherUser" class="other-party-information">
@@ -163,12 +160,6 @@
           <p v-if="submitError" class="text-small submit-error">{{ submitError }}</p>
         </div>
       </div>
-      <ImagePreview
-        v-if="previewIndex !== null"
-        :images="order.reference_images"
-        :start-index="previewIndex"
-        @close="previewIndex = null"
-      />
     </div>
     <!-- 【取消流程①：上面三顆「取消委託（申請）」任一顆點下去 → showCancel = true → 燈箱掛上】
          【取消流程②：燈箱按「送出」→ emit submit 帶原因 → onCancel(reason)】 -->
@@ -181,12 +172,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted, computed } from 'vue'
 import { fetchOrderDetail, submitQuote, cancelOrder, userHaveSeen } from '@/features/order/api'
 import { useAuthStore } from '@/features/account/store'
-import type { OrderDetail, StageNo, NewQuote } from '@/features/order/types'
-import { formatDate } from '@/features/order/formatDate'
+import type { OrderDetail, StageNo, NewQuote, OrderPartySummary } from '@/features/order/types'
+import OrderItemView from '@/features/order/components/OrderItemView.vue'
+import OrderSidePanel from '@/features/order/components/OrderSidePanel.vue'
 
-// 左欄：標題旁的狀態標籤、參考圖
-import OrderStatusTag from '@/features/order/components/OrderStatusTag.vue'
-import ImagePreview from '@/features/order/components/ImagePreview.vue'
+// 左欄：委託內容卡
+import OrderInfoCard from '@/features/order/components/OrderInfoCard.vue'
 // 右欄：對方小卡、委託排程（含 StageDeadlineRow、AmountRow）
 import UserInfoBar from '@/shared/components/UserInfoBar.vue'
 import ScheduleCard from '@/features/order/components/ScheduleCard.vue'
@@ -196,7 +187,9 @@ import FollowButton from '@/shared/components/FollowButton.vue'
 import OpenStatusTag from '@/shared/components/OpenStatusTag.vue'
 import FormCheckbox from '@/shared/components/FormCheckbox.vue'
 import CancelOrderLightbox from '@/features/order/components/CancelOrderLightbox.vue'
+import DiscussionTitleBar from '@/features/order/components/DiscussionTitleBar.vue'
 import OrderFloatingButton from '@/features/order/components/OrderFloatingButton.vue'
+import Lightbox from '@/shared/components/Lightbox.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -206,8 +199,6 @@ const orderId = String(route.params.orderId)
 const isLoading = ref(true)
 const order = ref<OrderDetail | null>(null)
 
-const previewIndex = ref<number | null>(null)
-
 const isFollowed = ref(false)
 const agreed = ref(false)
 
@@ -216,6 +207,8 @@ const startDate = ref('')
 const deadlinesDraft = ref<Partial<Record<StageNo, string>>>({})
 
 const showCancel = ref(false)
+const activeMenu = ref<'wall' | 'item'>('wall')
+const showPanel = ref(false)
 
 onMounted(async () => {
   order.value = await fetchOrderDetail(orderId)
@@ -306,6 +299,43 @@ const dateError = computed(() => {
   return ''
 })
 
+const currentStage = computed(() => {
+  const stages = order.value?.stages
+  if (!stages) return null
+  const nowStage = stages.find((stage) => stage.confirm_status === '未確認') //找第一個'未確認'的階段內容
+  if (!nowStage) return stages.at(-1) //都沒有'未確認'的話就是顯示最後階段的部分
+  return nowStage
+})
+
+function toParty(user: OrderPartySummary) {
+  return {
+    userId: user.id,
+    nickname: user.nickname,
+    avatarUrl: user.avatar_url,
+  }
+}
+
+const panelProps = computed(() => {
+  const data = order.value
+  const stage = currentStage.value
+  if (!data || !stage) return null
+  const status = data.status
+  if (status !== 'in-progress' && status !== 'completed' && status !== 'terminated') return null
+
+  return {
+    status,
+    commissioner: toParty(data.commissioner),
+    creator: toParty(data.creator),
+    title: data.item_title_snapshot,
+    totalAmount: data.quote_amount ?? 0,
+    revisionCount: data.revision_count_snapshot,
+    stagePlan: data.stage_plan_snapshot,
+    currentStage: stage.stage_no,
+    stageDeadline: stage.deadline,
+    closedAt: data.completed_at ?? data.terminated_at ?? undefined,
+  }
+})
+
 function todayString() {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -352,17 +382,21 @@ async function onCancel(reason: string) {
   }
   router.push(`/orders/${orderId}/cancelled`)
 }
+
+function onSelect(key: 'wall' | 'item' | 'terminate') {
+  if (key === 'terminate') return
+  activeMenu.value = key
+}
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/breakpoints' as bp;
 
-// 頁面外框：左右留白由 DefaultLayout 的 .container 管，這裡只管上下與麵包屑到主體的間距
+// 頁面外框：左右留白由 DefaultLayout 的 .container 管，上方留白由 AppHeader 給，這裡只管麵包屑到主體的間距
 .content-is-found {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block: var(--space-6);
   color: var(--color-text-primary);
 }
 .content-is-loading,
@@ -407,6 +441,38 @@ async function onCancel(reason: string) {
   }
 }
 
+// 討論牆版面：手機上下排，平板以上左右排（左欄固定寬，右欄吃剩下的寬度）
+.wall-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 100dvh;
+  @include bp.desktop-up {
+    flex-direction: row;
+    align-items: flex-start;
+    min-height: 0;
+  }
+}
+.wall-side {
+  display: none;
+  @include bp.desktop-up {
+    display: flex;
+    flex-shrink: 0;
+    width: 360px;
+  }
+}
+// 右欄：吃剩下的寬度；白底由裡面的卡片自己給
+.wall-content {
+  flex: 1;
+  min-width: 0; // 內容太寬時允許縮，不撐破版面
+}
+// 討論牆：白色大卡，同 OrderInfoCard
+.wall-view {
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-card);
+}
+
 // 乙方報價的錯誤紅字（排程卡下方、同意勾選上方），同申請頁
 .submit-error {
   margin: 0;
@@ -429,105 +495,13 @@ async function onCancel(reason: string) {
   gap: 12px;
 }
 
-// 左欄：白色大卡（Figma 595:6543）；吃掉右欄以外的寬度
-.content-column {
-  display: flex;
+// 左欄：吃掉右欄以外的寬度；平板以上撐到和右欄一樣高（卡片外觀在 OrderInfoCard）
+.info-main {
   flex: 1;
-  flex-direction: column;
   min-width: 0; // 內容太寬時允許縮，不撐破版面
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-card);
+
   @include bp.tablet-up {
     align-self: stretch;
-  }
-}
-// 標題區：標題＋狀態標籤靠左，「唯讀」標籤靠右，下面是項目說明
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.content-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.title {
-  color: var(--color-text-primary);
-}
-.hint {
-  margin-left: auto;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-.description {
-  color: var(--color-text-secondary);
-}
-// 規格表：每列左邊標題、右邊內容，列下方一條線（Figma 每一列都有，包含最後一列）
-.spec-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.content-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  > span:first-child {
-    color: var(--color-text-primary);
-  }
-}
-// 同意紀錄：淺灰底圓角框，文字反灰
-.consent {
-  display: flex;
-  padding: var(--space-2) 20px;
-  border-radius: 12px;
-  background: var(--color-bg-subtle);
-}
-// 補充規格說明、參考圖片：上面標題、下面內容
-.content-description,
-.content-images {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  > span:first-child {
-    color: var(--color-text-primary);
-  }
-  > span:last-child {
-    color: var(--color-text-secondary);
-  }
-}
-.divider {
-  height: 1px;
-  background: var(--color-border);
-}
-.content-images {
-  gap: 12px;
-}
-.image-wrapper {
-  display: flex;
-  gap: var(--space-2);
-  button {
-    padding: 0;
-    border: 0;
-    border-radius: 12px;
-    background: var(--color-bg-main);
-    overflow: hidden;
-    cursor: pointer;
-  }
-  img {
-    display: block;
-    height: 140px;
-    width: auto;
-    object-fit: cover;
   }
 }
 // 右欄：對方小卡（Figma 595:6595）白底大圓角卡，上面人資訊條、下面兩顆按鈕並排
@@ -594,7 +568,51 @@ async function onCancel(reason: string) {
 .btn-check-profile {
   border-radius: 12px;
 }
-.order-status-tag {
-  font-size: var(--fs-small);
+
+// 選單切到「委託項目檢視」時：桌機藏討論牆、顯示項目檢視；窄螢幕相反
+.wall-view--off {
+  @include bp.desktop-up {
+    display: none;
+  }
+}
+.item-view {
+  display: none;
+
+  @include bp.desktop-up {
+    display: block;
+  }
+}
+
+//漂浮按鈕 + 燈箱內容(手機版才會出現)
+.float-content {
+  position: sticky;
+  bottom: 20px;
+  align-self: flex-end;
+  margin-top: auto;
+
+  @include bp.desktop-up {
+    display: none;
+  }
+}
+
+// 燈箱裡的樣式要寫在最外層：Lightbox 會把內容搬到 body，不在 .float-content 裡面
+.panel-lightbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3); // 資訊、項目檢視、終止按鈕之間
+}
+// 燈箱比較窄，兩張卡片的內距縮成和上面的資訊一樣
+.panel-lightbox :deep(.order-info-card),
+.panel-lightbox :deep(.schedule-card) {
+  padding: 20px;
+}
+// 終止按鈕：左右各縮 20，和上面卡片的文字對齊
+.panel-lightbox .btn-terminate {
+  align-self: center;
+  width: calc(100% - 40px);
+}
+.order-side-panel.order-panel-float {
+  padding: 20px;
+  background: none;
 }
 </style>

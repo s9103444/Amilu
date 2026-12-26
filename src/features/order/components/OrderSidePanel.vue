@@ -30,25 +30,27 @@
       <AmountRow label="修改次數" :value="`包含 ${revisionCount} 次`" />
     </div>
     <StageProgress :stages="stageNos" :current="currentStage" />
-    <hr class="divider" />
-    <nav class="menu">
-      <SideMenuItem
-        title="委託討論牆"
-        :status="active === 'wall' ? 'selected' : 'default'"
-        @click="emit('select', 'wall')"
-      />
-      <SideMenuItem
-        title="委託項目檢視"
-        :status="active === 'item' ? 'selected' : 'default'"
-        @click="emit('select', 'item')"
-      />
-      <SideMenuItem
-        v-if="status === 'in-progress'"
-        title="申請終止合作"
-        :status="'danger'"
-        @click="emit('select', 'terminate')"
-      />
-    </nav>
+    <template v-if="!hideMenu">
+      <hr class="divider" />
+      <nav class="menu">
+        <SideMenuItem
+          title="委託討論牆"
+          :status="active === 'wall' ? 'selected' : 'default'"
+          @click="emit('select', 'wall')"
+        />
+        <SideMenuItem
+          title="委託項目檢視"
+          :status="active === 'item' ? 'selected' : 'default'"
+          @click="emit('select', 'item')"
+        />
+        <SideMenuItem
+          v-if="status === 'in-progress'"
+          title="申請終止合作"
+          :status="'danger'"
+          @click="emit('select', 'terminate')"
+        />
+      </nav>
+    </template>
   </div>
 </template>
 
@@ -107,6 +109,7 @@ const props = defineProps<{
   stageDeadline?: string
   closedAt?: string
   active: 'wall' | 'item'
+  hideMenu?: boolean
 }>()
 const emit = defineEmits<{
   select: [key: 'wall' | 'item' | 'terminate']

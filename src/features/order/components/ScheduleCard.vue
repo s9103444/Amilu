@@ -75,7 +75,7 @@
     </div>
 
     <!-- ⑤ 底部說明 -->
-    <p class="text-small pending note">
+    <p v-if="!hideNote" class="text-small pending note">
       {{
         editable
           ? '訂金比例依接案設定，訂金與其餘支付額由系統依最終報價自動計算，不可修改。'
@@ -125,6 +125,7 @@ const props = withDefaults(
     editable?: boolean // 沒寫就是唯讀
     depositPercent: number // ORDER.deposit_percent_snapshot
     minDate?: string
+    hideNote?: boolean // 不顯示底部說明（契約成立後已經付過款，不用再提醒匯款期限）
   }>(),
   {
     editable: false,
