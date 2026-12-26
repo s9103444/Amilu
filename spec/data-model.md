@@ -40,7 +40,7 @@
 
 ---
 
-## 2. 有哪些表（共 21 張）
+## 2. 有哪些表（共 20 張）
 
 ### 2.1 帳號與身份
 
@@ -72,7 +72,6 @@
 | `ORDER_STAGE`               | 訂單分段紀錄    | `stage_id`                             | 一筆訂單 3 列（三點分段）或 5 列（五點分段）                                                         |
 | `ORDER_STAGE_IMAGE`         | 階段稿件圖片    | `stage_id` ＋ `seq_no`                  | 弱實體；每階段最多 5 張，存浮水印預覽與正式稿兩個網址                                                      |
 | `ORDER_REFERENCE_IMAGE`     | 委託申請參考圖片  | `order_id` ＋ `seq_no`                  | 弱實體；只存申請時附的原始參考圖                                                                  |
-| `ORDER_ITEM_SNAPSHOT_IMAGE` | 項目範例圖片快照  | `order_id` ＋ `seq_no`                  | 弱實體；送出申請時從 `COMMISSION_ITEM_IMAGE` 複製（2026/10/17 新增）                              |
 | `PAYMENT`                   | 模擬金流／託管紀錄 | `payment_id`                           | 一筆訂單多筆：託管入款、撥款、退款、結算後補付入款（`type` 區分）                                              |
 | `ORDER_NOTICE_SEEN`         | 一次頁看過紀錄   | `order_id` ＋ `user_id` ＋ `notice_type` | 某人看過某筆案件的某個一次頁就一列，另有 `seen_at`；沒有這列＝還沒看過。`notice_type`：委託成立／付款逾期取消（2026/12/14 新增） |
 
@@ -128,7 +127,6 @@ FOLLOW 有兩條線都連到 USER，分別對應 `follower_id` 與 `following_id
 | 一次頁紀錄   | ORDER           | ORDER_NOTICE_SEEN         | 1 對 0..N                                          |
 | 看過一次頁   | USER            | ORDER_NOTICE_SEEN         | 1 對 0..N，對應 `ORDER_NOTICE_SEEN.user_id`        |
 | 參考圖片     | ORDER           | ORDER_REFERENCE_IMAGE     | 1 對 0..N                                          |
-| 項目圖片快照 | ORDER           | ORDER_ITEM_SNAPSHOT_IMAGE | 1 對 0..N                                          |
 | 留言         | ORDER           | MESSAGE                   | 1 對 0..N                                          |
 | 關聯通知     | ORDER           | NOTIFICATION              | 1 對 0..N                                          |
 | 終止發起     | USER            | ORDER                     | 1 對 0..N，對應 `ORDER.terminated_by_id`（可為空） |
@@ -150,7 +148,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 
 - `item_title_snapshot`、`deposit_percent_snapshot`、`revision_count_snapshot`、`stage_plan_snapshot` 都在**甲方送出委託申請時**就從可委託項目與接案設定複製一份存進 ORDER（2026/10/15 定案），避免乙方在報價前改了設定，讓甲方申請時看到的條件被改掉。
 - 原因：創作者之後修改或刪除可委託項目、調整接案設定時，已成立的案件仍要顯示並依照當下的內容，不會跟著變動。
-- **項目說明與範例圖片也要快照**（2026/10/17 定案）：`item_description_snapshot` 與 `ORDER_ITEM_SNAPSHOT_IMAGE` 同樣在送出申請時複製。案件畫面（申請頁帶入的項目資訊、討論牆「委託項目檢視」）一律讀快照，不讀即時的 `COMMISSION_ITEM`。
+- **項目說明也要快照**（2026/10/17 定案）：`item_description_snapshot` 同樣在送出申請時複製。項目範例圖片不快照、案件畫面也不顯示（2026/12/26 拿掉 `ORDER_ITEM_SNAPSHOT_IMAGE`）。案件畫面（申請頁帶入的項目資訊、討論牆「委託項目檢視」）一律讀快照，不讀即時的 `COMMISSION_ITEM`。
 - 因此可委託項目可以**真的刪除**，不用軟刪除；刪除後 `ORDER.item_id` 設為空值，所以 `item_id` 要改成 nullable。
 
 ### 4.2 ORDER_STAGE.stage_no 編碼
@@ -200,7 +198,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 
 ### 5.3 其他
 
-- **弱實體與複合主鍵**：圖片類五張表用「父表 PK ＋ `seq_no`」當複合主鍵。`seq_no` 在同一個父表底下從 1 開始，刪除不遞補。
+- **弱實體與複合主鍵**：圖片類四張表用「父表 PK ＋ `seq_no`」當複合主鍵。`seq_no` 在同一個父表底下從 1 開始，刪除不遞補。
 - **標籤共用字典**：`TAG.name` 全站唯一。寫入前去除前後空白、英文不分大小寫比對；比對到既有標籤（含 CATEGORY、PURPOSE 的項目）就沿用，不新增。
 - **單選分類用直接 FK，不用中介表**：同一軸只能選一個，所以 WORK 與 COMMISSION_ITEM 直接放 `category_id`、`purpose_id`，且可為空。
 - **軟刪除**：刪除帳號只改 `USER.account_status` ＝ 已刪除並寫入 `deleted_at`，不刪列，歷史案件才不會指向不存在的帳號。
@@ -244,5 +242,7 @@ FigJam 上有四張標題為「備註」的便利貼，貼在對應的表旁邊�
 19. **已決議、Figma 待同步**（2026/12/11）：委託詳情頁甲方收到報價（Figma 596:7362）排程卡的日期與金額寫「確認中」是錯的，應顯示乙方填好的值（唯讀，features.md 4.3）。
 
 20. **已決議、FigJam／Figma 待同步**（2026/12/14）：①FigJam 新增表 `ORDER_NOTICE_SEEN`（PK `order_id`＋`user_id`＋`notice_type`，另有 `seen_at`），畫 ORDER、USER 兩條 1 對 0..N 關聯線②`PAYMENT.status` 拿掉「已通知待確認」③Figma 請前往完成付款／補款頁拿掉「通知已付款」「通知已補款」按鈕④案件狀態標籤拿掉「已補款待確認」⑤委託成立頁文案拿掉「5 天內未確認，系統會自動代為確認」，並補乙方版（features.md 4.3）⑥請前往完成付款頁委託摘要的「作者名稱 @im_temp_id」應是創作者（前端顯示 `創作者暱稱 @創作者ID`）⑦新增 demo 按鈕樣式（灰色虛線框）到按鈕元件。
+
+21. **已決議、FigJam 待同步**（2026/12/26）：刪除表 `ORDER_ITEM_SNAPSHOT_IMAGE` 與「項目圖片快照」關聯線（第 11 項的②作廢）。
 
 另外 --Amilu repo 的 `討論紀錄/延伸檔案/ER模型-實體初步草案.md`（不在這個 repo，見 [README](README.md#外部連結)）是較早的文字草案，若與 FigJam 不一致，以 FigJam 為準。
