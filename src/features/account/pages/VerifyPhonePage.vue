@@ -142,7 +142,6 @@ onUnmounted(() => clearInterval(timer))
   gap: var(--space-4);
   max-width: 888px;
   margin: 0 auto;
-  padding-block: var(--space-6);
 }
 
 .page-heading {

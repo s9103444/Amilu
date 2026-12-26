@@ -199,7 +199,6 @@ async function onSubmit() {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-block: var(--space-6);
   color: var(--color-text-primary);
 }
 

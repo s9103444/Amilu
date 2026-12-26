@@ -526,7 +526,6 @@ watch(
   display: flex;
   flex-direction: column;
   gap: var(--space-4); // 頁首到主體 32（Figma 593:6249）
-  padding-block: var(--space-6);
   color: var(--color-text-primary);
 }
 

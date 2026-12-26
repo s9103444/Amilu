@@ -191,7 +191,6 @@ onMounted(async () => {
   gap: var(--space-4); // 頁首和頁籤區之間 32（Figma 559:2535 → 559:2596）
   max-width: 888px;
   margin: 0 auto;
-  padding-block: var(--space-6);
 }
 
 .page-heading {
